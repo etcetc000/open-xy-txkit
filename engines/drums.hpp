@@ -472,6 +472,18 @@ inline void tom8(State& s, const u32* p) {
         s.wait = hold*(t==5 ? 10 : 7);
         s.colour = s.colour*(256-hold*3)>>8;
     }
+    // At high tension the top conga returns to pitch earlier. Fade the
+    // correction in with drive and tuning so quieter strikes stay round.
+    if (t==5 && d>24 && tune>0 && drive>0 && force>32000) {
+        const i32 pressure=limit64((force-32000)/360);
+        const i32 tension=limit64(2*tune)*limit64(2*drive)/64;
+        const i32 trim=pressure*tension*limit64((d-24)*3)/4096;
+        s.amp.set(decay-(trim*4+32)/64);
+        s.sweep.set(glide-(trim*5+32)/64);
+        s.bend=(s.bend>>8)*(256-trim*3/8);
+        s.delta[0]+=(s.delta[0]>>11)*(trim/9);
+        s.colour=s.colour*(256+trim/2)>>8;
+    }
     if (t==4 && d>24 && tune>0 && force>24000) {
         const i32 heat = (force-24000)/500;
         const i32 damp = (heat<14 ? heat : 14)*(tune>36 ? 36 : tune)/96;
@@ -765,8 +777,8 @@ inline void render(State& s, i32* out) { synth::kick9Block(s,out); }
 namespace tx8sd {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::snare<false>(s,p); }
-inline void render(State& s, i32* out) { synth::snareBlock(s,out); }
+inline void trigger(State& s, const u32* p) { synth::snare8(s,p); }
+inline void render(State& s, i32* out) { synth::snare8Block(s,out); }
 }
 namespace tx9sd {
 using synth::State;

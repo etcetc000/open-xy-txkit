@@ -246,31 +246,119 @@ inline void snare9Block(State& v, i32* out) {
     }
 }
 
-template<bool nine>
-inline void snare(State& v, const u32* p) {
+// The larger head sets the pitch. The octave mode rings for less
+// time, with a weaker quadrature component at the dark end of TONE.
+inline void snare8(State& v, const u32* p) {
     v.reset(p[0]);
-    if (nine) v.pitch = 65000 + i32(p[0])*508;
-    v.delta[0] = v.pitch * (nine ? 184 : 249);
-    v.delta[1] = v.pitch * (nine ? 250 + p[4]*5/8 : 498);
-    v.bend = nine ? (i32(v.delta[0]) >> 8) * i32(p[5]) : i32(v.delta[0]) >> 3;
-    v.amp.set(nine ? (p[1] < 56 ? 82 + p[1]*4/5 : 126 + (p[1]-56)*3/8) : 107 + p[1]/8);
-    v.snap.set(nine ? (p[1] < 67 ? 144 : 144 + (p[1]-67)/3) : 82 + p[1]/2);
-    v.sweep.set(nine ? 92 : 57);
-    v.bite = (nine ? 0 : 800) + i32(p[2])*(nine ? 108 : 153);
-    v.colour = 5400 + i32(p[3])*154;
-    v.mix = 3900 + i32(p[3])*(nine ? 98 : 52);
-    v.body = (nine ? 27467 : 17500) - i32(p[2])*60;
+    const i32 x=i32(p[0])-64, d=p[1], s=p[2], t=p[3];
+    const i32 low=x<0 ? -x : 0;
+    const i32 high=x>0 ? x : 0;
+    v.delta[0]=(v.pitch*499)>>1;
+    v.delta[1]=v.pitch*499;
+    const i32 angle=-161*64-17*x-x*x/8-7*x*x*x/4096-(15*64-8*x)*t/127;
+    const i32 tap=95*64-71*x-19*x*x/64-11*x*x*x/4096-(high*high*high*high>>13);
+    v.phase[0]=0x40000000u+u32(angle)*186414u;
+    v.phase[1]=0x40000000u+u32(tap)*186414u;
+    const i32 ratio=tuning[127-t];
+    const i32 body=16205+x*244+x*x*15/8+x*x*x/110;
+    v.body=((body-(high*high*high/48))*(ratio>>3))/24086;
+    v.mix=(20454-253*x*x/(64+low*93/64))*t/127;
+    v.bite=(1873-x*17)*(127-t)*(127-t)/16129;
+    v.extra=(15770+89*x+x*x/4)*(ratio>>3)/24086;
+    v.amp.level=v.snap.level=v.tail.level=0x7fffffff;
+    v.amp.rate=0x7fffffff-(v.pitch*224/10);
+    v.snap.rate=0x7fffffff-v.pitch*71;
+    // Wire lifetime is logarithmic and independent of the pitched part.
+    const i32 stretch=tuning[d]>>4;
+    const i32 duration=stretch*stretch/61000;
+    // Softer hits lose the wire sustain slightly earlier.
+    const i32 release=duration-(s<64 ? duration*(64-s)/420 : 0);
+    v.tail.rate=0x7fffffff-0x7fffffff/release;
+    v.repeat=duration*234/607;
+    v.delta[2]=duration*113/607;
+    v.delta[3]=duration*13/607;
+    v.colour=s<3 ? 0 : 74*s*(s-2)/(s+7);
+    v.next=0;
 }
-inline void snareBlock(State& v, i32* out) {
+// Independent pseudorandom wire bursts selected by spectral fit from
+// PCG64 seed 885025. The wire resonator runs across burst boundaries.
+constexpr u32 wires8[] = {
+    489665895u, 2174117175u, 653383881u, 3044791730u, 2022126877u, 564195280u,
+    719550336u, 3606905757u, 3068276902u, 3615457209u, 3399943364u, 2219219716u,
+    2524912903u, 4027945466u, 627156008u, 789702987u, 3362633303u, 2864489319u,
+    610255714u, 2417394404u, 1818906589u, 1157427795u, 80357563u, 816122660u,
+    949832685u, 1982951319u, 3288173512u, 3945574835u, 3267994910u, 1693123730u,
+    648984473u, 3951589278u, 3983665861u, 923185810u, 219441590u, 2583717034u,
+    546011450u, 1359019709u, 1310311127u, 52077430u, 665685268u, 1982609553u,
+    547231268u, 1406529254u, 2390673846u, 2428673549u, 2653991037u, 1362084570u,
+    873853788u, 2171410696u, 3675189591u, 3759167930u, 2809748064u, 3265664754u,
+    2618021048u, 2367685021u, 4061906350u, 2196056397u, 2797909194u, 1681156329u,
+    3559570857u, 1646361928u, 2048245803u, 2573027422u, 830335681u, 269778494u,
+    438398802u, 2012827774u, 1761032178u, 3367681094u, 3191894097u, 2504289647u,
+    448054310u, 2785330121u, 3582912617u, 1932040580u, 952995407u, 3952405838u,
+    896538166u, 63078525u, 1563317603u, 4245162090u, 3977184568u, 1563226957u,
+    1550353986u, 949090753u, 3494739324u, 2353064810u, 2199465775u, 757654303u,
+    4202657234u, 947821454u, 262897199u, 3798959391u, 3986851209u, 2605797206u,
+    3631681770u, 3021431312u, 1379923394u, 1820734602u, 521659091u, 3291353089u,
+    3910217156u, 216077605u, 2035847756u, 1410563401u, 3144026357u, 1497876794u,
+    1897614755u, 4203614962u, 697307044u, 2838140549u, 1912616546u, 1379002705u,
+    232122411u, 1324205653u, 925982211u, 28194231u, 1998161931u, 1356074216u,
+    2520220388u, 2529413429u, 2942946645u, 3521584950u, 4179089668u, 690461581u,
+    4018333472u, 4180923430u, 2143663721u, 916538084u, 4247881902u, 1291189437u,
+    1553015011u, 2515421539u, 680371573u, 450798356u, 3460646650u, 2673680851u,
+    3575442342u, 3786503962u, 4022879392u, 626817072u, 2855631147u, 981186373u,
+    1687753293u, 493828917u, 1109392506u, 185805770u, 909123334u, 3772315990u,
+    2199414525u, 2662177087u, 2991762228u, 3591358667u, 411393865u, 764476676u,
+    21552803u, 634569535u, 2350655201u, 2763359724u, 3765117770u, 377324224u,
+    3892779724u, 270914909u, 3224821141u, 2265728455u, 4231782476u, 670823262u,
+    2297388137u, 2843139628u, 3868060033u, 1529689558u, 109938068u, 2344271029u,
+    4090177686u, 2581930434u, 692879168u, 1684951224u, 3760905467u, 2657283432u,
+    2360320679u, 4174451092u, 2802110077u, 3001396075u, 3704011216u, 546383286u,
+    3221659153u, 4163319765u, 1861431971u, 1113120770u, 3545319633u, 3447064956u,
+};
+inline void snare8Block(State& v, i32* out) {
+    const u32 start=v.next;
+    v.next+=32;
+    u32 a=v.phase[0], b=v.phase[1];
     for (u32 i=0; i<32; ++i) {
-        const u32 rise = v.sweep.scale(v.bend);
-        const i32 a = v.sin(0,rise);
-        const i32 shell = a + frac(v.sin(1,rise + (rise>>1)) - a, v.mix);
-        const i32 n = v.noise();
-        const i32 wire = v.filter.pass(n, v.colour, 22200);
-        const i32 snap = v.high(v.smooth(wire + (n >> 2), 19600), 5900);
-        out[i] = shape(v.amp.scale(frac(shell, v.body)) + v.snap.scale(frac(snap, v.bite)));
-        v.amp.step(); v.snap.step(); v.sweep.step();
+        const i32 head=(wave(a)*v.body)>>15;
+        const i32 ring=(wave(b)*v.mix-wave(b+0x40000000u)*v.bite)>>15;
+        out[i]=v.amp.scale(head)+v.snap.scale(ring);
+        a+=v.delta[0]; b+=v.delta[1];
+        v.amp.step(); v.snap.step();
+    }
+    v.phase[0]=a; v.phase[1]=b;
+    if (start<64) {
+        const i32 edge=v.extra*45/100;
+        const i32 slope=v.extra/50;
+        i32 contact=v.extra/3-i32(start)*slope;
+        for (u32 i=0; i<32 && start+i<44; ++i) {
+            out[i]+=contact;
+            contact-=slope;
+        }
+        if (!start) out[0]=out[1]-edge;
+        else out[12]+=edge;
+    }
+    if (v.colour && start<sizeof(wires8)/sizeof(wires8[0])*128 && v.tail.level>120000) {
+        if (!(start&127)) v.seed=wires8[start>>7];
+        i32 older=v.filter.low, prev=v.filter.band, hp=v.hp;
+        const u32 ramp=v.delta[2];
+        const i32 gain=start+16+v.delta[3]<ramp
+                      ? v.colour*(start+16+v.delta[3])/ramp : v.colour;
+        for (u32 i=0; i<32; ++i) {
+            const i32 x=v.noise()+prev+frac(prev,15945)-frac(older,19412);
+            const i32 y=x-frac(prev,17695)-frac(older,13631);
+            older=prev; prev=x;
+            const i32 wire=y-hp;
+            hp+=frac(wire,16890);
+            out[i]+=v.tail.scale(frac(wire,gain));
+            if (start+i>=v.repeat) v.tail.step();
+        }
+        v.filter.low=older; v.filter.band=prev; v.hp=hp;
+    }
+    for (u32 i=0; i<32; ++i) {
+        const i32 x=out[i];
+        out[i]=(x>32767 ? 32767 : x< -32767 ? -32767 : x)*256;
     }
 }
 } }

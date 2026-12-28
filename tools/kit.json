@@ -188,14 +188,14 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 54,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "SNAP",
         "knob": 4,
-        "default": 83,
+        "default": 64,
         "min": 0,
         "max": 127
       },
