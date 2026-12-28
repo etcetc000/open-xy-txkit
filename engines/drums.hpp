@@ -349,16 +349,25 @@ inline void head9Block(State& s, i32* out) {
     const i32 step = (end-s.body)>>5;
     i32 gain = s.body;
     s.body = end;
+    // Render the two heads first so their increments and phases fit
+    // in registers. Reuse the output block for the intermediate sum.
+    const u32 da = s.delta[0] + bend;
+    const u32 db = s.delta[1] + (bend>>8)*170;
+    const u32 dc = s.delta[2] + (bend>>3)*15;
+    u32 a = s.phase[0], b = s.phase[1];
     for (u32 i=0;i<32;++i) {
-        s.phase[0] += s.delta[0] + bend;
-        s.phase[1] += s.delta[1] + (bend>>8)*170;
-        s.phase[2] += s.delta[2] + (bend>>3)*15;
-        const i32 a = interpolate(membrane,s.phase[0]);
-        const i32 b = interpolate(membrane,s.phase[1]);
+        a += da;
+        b += db;
+        out[i] = interpolate(membrane,a) + (interpolate(membrane,b)>>1);
+    }
+    s.phase[0] = a;
+    s.phase[1] = b;
+    for (u32 i=0;i<32;++i) {
+        s.phase[2] += dc;
         const i32 n = s.noise();
         const i32 air = s.filter.pass(n,s.colour,22000);
         const i32 tap = (wave(s.phase[2])*9>>4) + frac(n,s.bite) + (air>>3) + (s.filter.low>>1);
-        const i32 voice = a + (b>>1) + s.snap.scale(tap);
+        const i32 voice = out[i] + s.snap.scale(tap);
         out[i] = shape(opxy::q31::multiply(voice,gain));
         gain += step;
         s.snap.step();
