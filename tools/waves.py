@@ -33,6 +33,17 @@ def drive(x,t):
     return round(-min(0.908,max(-0.908,y))*36000)
 lines += table('i16','kickCurve',[drive(tau*i/256,t) for t in range(0,129,16) for i in range(257)])
 
+# Two analytic head shapes. The lower head repeats over two periods
+# because of its weak subharmonic.
+def bottom(x):
+    a=sin(x)
+    return round(36010*(-.44*a-.234+.026*a**3+.009*cos(4*x)+.004*sin(5*x)
+                        +.016*sin(x/2)+.012*sin(2*x+.4)+.007*sin(3*x+1)))
+def top(x):
+    return round(36010*(-.167*sin(x)+.034*sin(x)**2-.009*cos(3*x)+.004*cos(5*x)))
+lines += table('i16','shell9',[bottom(2*tau*i/256) for i in range(257)])
+lines += table('i16','skin9',[top(tau*i/256) for i in range(257)])
+
 # One octave either side of center, expressed in phase increments per Hz.
 lines += table('i32', 'tuning', [round((2**32/44100)*2**((i-64)/64)) for i in range(128)])
 # A time knob is logarithmic. Each step multiplies the time by 2^(1/20).

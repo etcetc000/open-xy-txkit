@@ -771,8 +771,8 @@ inline void render(State& s, i32* out) { synth::snareBlock(s,out); }
 namespace tx9sd {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::snare<true>(s,p); }
-inline void render(State& s, i32* out) { synth::snareBlock(s,out); }
+inline void trigger(State& s, const u32* p) { synth::snare9(s,p); }
+inline void render(State& s, i32* out) { synth::snare9Block(s,out); }
 }
 namespace tx8xt {
 using synth::State;
