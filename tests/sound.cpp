@@ -55,6 +55,14 @@ int main() {
             strike(m, knobs, a);
         }
     }
+    // The bass drum's tone sweeps across both stages, while SIGH
+    // bends only the freely ringing head after the strike.
+    u8 dry[8] = {64, 64, 64, 64, 0};
+    u8 bent[8] = {64, 64, 64, 64, 127};
+    strike(8, dry, a);
+    strike(8, bent, b);
+    check(std::memcmp(a.frames, b.frames, 220*sizeof(i32)) == 0, 8, "bend changed strike");
+    check(std::memcmp(a.frames+320, b.frames+320, 512*sizeof(i32)) != 0, 8, "no pitch sweep");
     // The damper must not change the strike. A longer gate lets the
     // resonator ring well past the shortest contact time.
     constexpr u32 clave = 20;
@@ -70,7 +78,7 @@ int main() {
     }
     check(longSum > 10*shortSum, clave, "gate failed to damp the bar");
     // Exercise independent control corners as well as linked sweeps.
-    for (u32 m : {10u,12u,13u,14u,15u,16u,17u,20u,27u,28u,29u,30u}) {
+    for (u32 m : {8u,10u,12u,13u,14u,15u,16u,17u,20u,27u,28u,29u,30u}) {
         for (u32 bits=0; bits < (1u << parameter_count(m)); ++bits) {
             u8 knobs[8] = {};
             for (u32 j=0; j<parameter_count(m); ++j)

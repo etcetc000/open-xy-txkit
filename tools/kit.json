@@ -65,28 +65,28 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 67,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "ATK",
         "knob": 4,
-        "default": 23,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 5,
-        "default": 37,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "SIGH",
         "knob": 6,
-        "default": 58,
+        "default": 64,
         "min": 0,
         "max": 127
       }
