@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "txkit",
+  "name": "TX Kit",
+  "parameters": [
+    {
+      "id": "ctrl_1",
+      "label": "CTRL 1",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent"
+    },
+    {
+      "id": "ctrl_2",
+      "label": "CTRL 2",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent"
+    },
+    {
+      "id": "ctrl_3",
+      "label": "CTRL 3",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent"
+    },
+    {
+      "id": "ctrl_4",
+      "label": "CTRL 4",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent"
+    },
+    {
+      "id": "ctrl_5",
+      "label": "CTRL 5",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent",
+      "control": 0
+    },
+    {
+      "id": "ctrl_6",
+      "label": "CTRL 6",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent",
+      "control": 1
+    },
+    {
+      "id": "ctrl_7",
+      "label": "CTRL 7",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent",
+      "control": 2
+    },
+    {
+      "id": "ctrl_8",
+      "label": "CTRL 8",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "display": "percent",
+      "control": 3
+    }
+  ],
+  "presets": {},
+  "resources": {
+    "voiceBytes": 168,
+    "voiceAlignment": 4,
+    "voiceCapacity": 16,
+    "sharedBytes": 4,
+    "outputPeakQ31": 2147483647,
+    "modelCount": 31,
+    "chokeSameKey": 1,
+    "padVolume": 1,
+    "padRandom": 1,
+    "ampEnvelope": 1,
+    "display": {
+      "stateBytes": 20,
+      "stateAlignment": 4,
+      "paths": 0,
+      "points": 0,
+      "nodes": 84,
+      "texts": 21,
+      "palette": 1
+    }
+  }
+}

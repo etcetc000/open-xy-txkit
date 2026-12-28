@@ -1,0 +1,1084 @@
+{
+  "about": [
+    "TX Kit control layout. Knobs 1 and 2 come first, knob 3 is reserved for model selection, T selects the instrument variant.",
+    "Gains are per-model output trims. TX6 keeps its original parameter ordering."
+  ],
+  "engines": {
+    "TX6BD": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 75,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 102,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "TRAN",
+        "knob": 5,
+        "default": 51,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "HEAT",
+        "knob": 6,
+        "default": 0,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "XL",
+        "knob": 7,
+        "default": 0,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "CLIK",
+        "knob": 4,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX8BD": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 70,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "ATK",
+        "knob": 4,
+        "default": 60,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TONE",
+        "knob": 5,
+        "default": 74,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "SIGH",
+        "knob": 6,
+        "default": 55,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX9BD": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 60,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "ATK",
+        "knob": 4,
+        "default": 76,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TUNE",
+        "knob": 5,
+        "default": 60,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DRV",
+        "knob": 6,
+        "default": 65,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DPTH",
+        "knob": 7,
+        "default": 78,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX6SD": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 102,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "SNAP",
+        "knob": 4,
+        "default": 95,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "COLR",
+        "knob": 5,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "BODY",
+        "knob": 6,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX8SD": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 54,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "SNAP",
+        "knob": 4,
+        "default": 83,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TONE",
+        "knob": 5,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX9SD": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 61,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "SNAP",
+        "knob": 4,
+        "default": 79,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TONE",
+        "knob": 5,
+        "default": 68,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DTUN",
+        "knob": 6,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "BEND",
+        "knob": 7,
+        "default": 53,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX6CP": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 102,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "NOIS",
+        "knob": 4,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "BODY",
+        "knob": 6,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "TGHT",
+        "knob": 5,
+        "default": 0,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX8CP": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 53,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "CLPS",
+        "knob": 4,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "SPAC",
+        "knob": 5,
+        "default": 56,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "RDEC",
+        "knob": 6,
+        "default": 53,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "VERB",
+        "knob": 7,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX9CP": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 52,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "CLPS",
+        "knob": 4,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "SPAC",
+        "knob": 5,
+        "default": 51,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "RDEC",
+        "knob": 6,
+        "default": 60,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "VERB",
+        "knob": 7,
+        "default": 65,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX8RS": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 52,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TONE",
+        "knob": 4,
+        "default": 70,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX9RS": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 48,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TONE",
+        "knob": 4,
+        "default": 62,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX6LT": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 102,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "NOIS",
+        "knob": 4,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "OVER",
+        "knob": 5,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX6HT": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 102,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "NOIS",
+        "knob": 4,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "OVER",
+        "knob": 5,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX8XT": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 58,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "NOIS",
+        "knob": 4,
+        "default": 56,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DIOD",
+        "knob": 5,
+        "default": 44,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TUNE",
+        "knob": 6,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TYPE",
+        "knob": "T",
+        "default": 0,
+        "min": 0,
+        "max": 5
+      }
+    ],
+    "TX9XT": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 62,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "NOIS",
+        "knob": 4,
+        "default": 73,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "BEND",
+        "knob": 5,
+        "default": 63,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TYPE",
+        "knob": "T",
+        "default": 0,
+        "min": 0,
+        "max": 2
+      }
+    ],
+    "TX6CH": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 89,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "METL",
+        "knob": 4,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX6OH": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 89,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "METL",
+        "knob": 4,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX8HH": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 58,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TYPE",
+        "knob": "T",
+        "default": 0,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "TX6CY": [
+      {
+        "name": "TUNE",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 102,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      },
+      {
+        "name": "BELL",
+        "knob": 4,
+        "default": 127,
+        "min": 0,
+        "max": 127,
+        "conversion": 0
+      }
+    ],
+    "TX8CY": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 63,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "TONE",
+        "knob": 4,
+        "default": 69,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX8CB": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 60,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DTUN",
+        "knob": 4,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DROP",
+        "knob": 5,
+        "default": 40,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX8CL": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 48,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "GATE",
+        "knob": 4,
+        "default": 63,
+        "min": 0,
+        "max": 127
+      }
+    ],
+    "TX8MA": [
+      {
+        "name": "PTCH",
+        "knob": 1,
+        "default": 64,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "DEC",
+        "knob": 2,
+        "default": 58,
+        "min": 0,
+        "max": 127
+      },
+      {
+        "name": "SWEL",
+        "knob": 4,
+        "default": 42,
+        "min": 0,
+        "max": 127
+      }
+    ]
+  },
+  "groups": [
+    {
+      "label": "TX6",
+      "models": [
+        [
+          "BD",
+          "TX6BD",
+          0
+        ],
+        [
+          "SD",
+          "TX6SD",
+          0
+        ],
+        [
+          "LT",
+          "TX6LT",
+          0
+        ],
+        [
+          "HT",
+          "TX6HT",
+          0
+        ],
+        [
+          "CH",
+          "TX6CH",
+          0
+        ],
+        [
+          "OH",
+          "TX6OH",
+          0
+        ],
+        [
+          "CY",
+          "TX6CY",
+          0
+        ],
+        [
+          "CP",
+          "TX6CP",
+          0
+        ]
+      ]
+    },
+    {
+      "label": "TX8",
+      "models": [
+        [
+          "BD",
+          "TX8BD",
+          0
+        ],
+        [
+          "SD",
+          "TX8SD",
+          0
+        ],
+        [
+          "RS",
+          "TX8RS",
+          0
+        ],
+        [
+          "CP",
+          "TX8CP",
+          0
+        ],
+        [
+          "LT",
+          "TX8XT",
+          0
+        ],
+        [
+          "MT",
+          "TX8XT",
+          1
+        ],
+        [
+          "HT",
+          "TX8XT",
+          2
+        ],
+        [
+          "LC",
+          "TX8XT",
+          3
+        ],
+        [
+          "MC",
+          "TX8XT",
+          4
+        ],
+        [
+          "HC",
+          "TX8XT",
+          5
+        ],
+        [
+          "CB",
+          "TX8CB",
+          0
+        ],
+        [
+          "MA",
+          "TX8MA",
+          0
+        ],
+        [
+          "CL",
+          "TX8CL",
+          0
+        ],
+        [
+          "CH",
+          "TX8HH",
+          0
+        ],
+        [
+          "OH",
+          "TX8HH",
+          1
+        ],
+        [
+          "CY",
+          "TX8CY",
+          0
+        ]
+      ]
+    },
+    {
+      "label": "TX9",
+      "models": [
+        [
+          "BD",
+          "TX9BD",
+          0
+        ],
+        [
+          "SD",
+          "TX9SD",
+          0
+        ],
+        [
+          "CP",
+          "TX9CP",
+          0
+        ],
+        [
+          "RS",
+          "TX9RS",
+          0
+        ],
+        [
+          "LT",
+          "TX9XT",
+          0
+        ],
+        [
+          "MT",
+          "TX9XT",
+          1
+        ],
+        [
+          "HT",
+          "TX9XT",
+          2
+        ]
+      ]
+    }
+  ],
+  "keys": [
+    [
+      "TX8",
+      "BD"
+    ],
+    [
+      "TX8",
+      "SD"
+    ],
+    [
+      "TX8",
+      "HT"
+    ],
+    [
+      "TX8",
+      "MT"
+    ],
+    [
+      "TX8",
+      "LT"
+    ],
+    [
+      "TX8",
+      "CP"
+    ],
+    [
+      "TX8",
+      "RS"
+    ],
+    [
+      "TX8",
+      "CB"
+    ],
+    [
+      "TX8",
+      "CH"
+    ],
+    [
+      "TX8",
+      "OH"
+    ],
+    [
+      "TX8",
+      "CY"
+    ],
+    [
+      "TX8",
+      "CL"
+    ],
+    [
+      "TX8",
+      "MA"
+    ],
+    [
+      "TX8",
+      "HC"
+    ],
+    [
+      "TX8",
+      "MC"
+    ],
+    [
+      "TX8",
+      "LC"
+    ],
+    [
+      "TX9",
+      "BD"
+    ],
+    [
+      "TX9",
+      "SD"
+    ],
+    [
+      "TX9",
+      "CP"
+    ],
+    [
+      "TX9",
+      "RS"
+    ],
+    [
+      "TX6",
+      "BD"
+    ],
+    [
+      "TX6",
+      "SD"
+    ],
+    [
+      "TX6",
+      "CH"
+    ],
+    [
+      "TX6",
+      "OH"
+    ]
+  ],
+  "gains": {
+    "TX6 BD": 84227,
+    "TX6 SD": 109761,
+    "TX6 LT": 102435,
+    "TX6 HT": 126023,
+    "TX6 CH": 101263,
+    "TX6 OH": 94504,
+    "TX6 CY": 73358,
+    "TX6 CP": 120351,
+    "TX8 BD": 59600,
+    "TX8 SD": 59600,
+    "TX8 RS": 59600,
+    "TX8 CP": 59600,
+    "TX8 LT": 59600,
+    "TX8 MT": 59600,
+    "TX8 HT": 59600,
+    "TX8 LC": 59600,
+    "TX8 MC": 59600,
+    "TX8 HC": 59600,
+    "TX8 CB": 59600,
+    "TX8 MA": 59600,
+    "TX8 CL": 59600,
+    "TX8 CH": 59600,
+    "TX8 OH": 59600,
+    "TX8 CY": 59600,
+    "TX9 BD": 59600,
+    "TX9 SD": 59600,
+    "TX9 CP": 59600,
+    "TX9 RS": 59600,
+    "TX9 LT": 59600,
+    "TX9 MT": 59600,
+    "TX9 HT": 59600
+  },
+  "outputPeakQ31": 2147483647
+}

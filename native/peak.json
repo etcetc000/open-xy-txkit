@@ -1,0 +1,6 @@
+{
+  "symbol": "txkit_native_peak",
+  "stackBytes": 0,
+  "range": "count 1..65535, any samples",
+  "reference": "txkit::peak_reference (native/peak.hpp)"
+}

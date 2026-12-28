@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "sdk": "1.42",
+  "kind": "drum",
+  "description": "31 synthesized drums from the TX6, TX8 and TX9 families. Choose a model for each of 24 pads and edit up to six sound controls per pad.",
+  "presetDefaults": {
+    "amp": {
+      "attack": 0,
+      "decay": 0,
+      "sustain": 32767,
+      "release": 32767
+    },
+    "volume": 32767
+  }
+}

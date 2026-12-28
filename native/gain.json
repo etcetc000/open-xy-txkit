@@ -1,0 +1,6 @@
+{
+  "symbol": "txkit_native_gain",
+  "stackBytes": 8,
+  "range": "count even, 6..131070; gain 0..8388607",
+  "reference": "txkit::gain_reference (native/gain.hpp)"
+}

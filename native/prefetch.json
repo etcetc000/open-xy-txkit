@@ -1,0 +1,6 @@
+{
+  "symbol": "txkit_native_prefetch",
+  "stackBytes": 0,
+  "range": "bytes 1..65535, any p",
+  "reference": "txkit::prefetch_reference (native/prefetch.hpp)"
+}
