@@ -6,11 +6,12 @@
 // the output shaper expands it to the kit's Q23 bus.
 namespace txkit { namespace synth {
 
-inline i32 wave(u32 phase) {
+inline i32 interpolate(const i16* table, u32 phase) {
     const u32 i = phase >> 24;
-    const i32 a = cycle[i];
-    return a + ((cycle[i+1] - a) * i32((phase >> 12) & 4095) >> 12);
+    const i32 a = table[i];
+    return a + ((table[i+1] - a) * i32((phase >> 12) & 4095) >> 12);
 }
+inline i32 wave(u32 phase) { return interpolate(cycle,phase); }
 inline i32 frac(i32 x, i32 q15) { return opxy::q31::multiply(x, q15 * 65536); }
 inline i32 shape(i32 x) {
     // Linear through half-scale, quadratic soft knee, bounded asymptote.

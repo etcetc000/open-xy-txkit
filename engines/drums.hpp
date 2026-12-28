@@ -307,42 +307,61 @@ inline void tom8Block(State& s, i32* out) {
     else tom8Loop<false>(s,out);
 }
 
-// Two resonant heads share a strike. The lower head responds
-// more slowly. A short burst of filtered noise supplies the attack.
+// Coupled modes of the upper and lower heads share a fast and slow
+// tension release. A third, higher mode dies away after the strike.
 inline void head9(State& s, const u32* p) {
     s.reset(p[0]);
     const u32 t = p[4];
+    const i32 pitch = 97392 + (i32(p[0])-64)*507;
+    const i32 root = t==0 ? 1465 : t==1 ? 1792 : 2149;
+    s.delta[0] = (pitch*root >> 4);
+    s.delta[1] = (s.delta[0] >> 10)*(t==2 ? 698 : 685);
+    const i32 depth = (i32(p[3])*9 - i32(p[3]*p[3])/52);
+    s.bend = ((97392*root)>>13)*depth/3;
+    s.sweep.set(21);
+    s.tail.set(84);
+    s.snap.set(126);
     const i32 d = i32(p[1])-64;
-    const i32 pitch = 97392 + (i32(p[0])-64)*466;
-    const i32 root = (4 + i32(t))*242;
-    s.delta[0] = (pitch*root >> 3);
-    s.delta[1] = (s.delta[0] >> 8)*171;
-    const i32 time = (t ? 155 : 167) + (d < 0 ? d*15/64 : d*8/64);
-    s.amp.set(time);
-    s.snap.set(133);
-    s.sweep.set(142);
-    s.tail.set(102);
-    s.bend = (i32(s.delta[0]) >> 11)*(74 + i32(p[3])*13);
-    s.phase[1] = 0x01000000u*u32(5);
-    s.colour = 29546;
-    s.body = 28978;
-    s.bite = i32(p[2])*86;
-    s.mix = 18179;
-    s.extra = 3523;
+    const i32 length = t==0 ? 24100+d*(d<0 ? 150 : 115) : 16400+d*(d<0 ? 94 : 80);
+    s.amp.level = 0x7fffffff;
+    s.amp.rate = 0x7fffffff / (length>>5);
+    s.body = 0;
+    s.bite = i32(p[2])*10;
+    s.colour = i32(s.delta[0])>>12;
+    s.next = 0;
+    s.mix = 0;
+    s.delta[2] = (s.delta[0]>>10)*(t==2 ? 1877 : 1830);
 }
 inline void head9Block(State& s, i32* out) {
-    if (s.amp.level < 0x0c000000) s.amp.rate -= 6186;
-    for (u32 i=0; i<32; ++i) {
-        const i32 rise = s.sweep.scale(s.bend);
-        const i32 a = frac(s.sin(0,rise),s.body);
-        const i32 b = frac(s.sin(1),s.colour);
-        const i32 drum = a - b;
-        const i32 n = s.snap.scale(frac(s.smooth(s.noise(),s.extra),s.bite));
-        const i32 bloom = drum - s.tail.scale(frac(drum,s.mix));
-        const i32 hit = s.amp.scale(bloom) + n;
-        const i32 square = ((hit >> 1) * (hit >> 1) >> 16)*6;
-        out[i] = shape(hit + s.high(square, 150));
-        s.amp.step(); s.snap.step(); s.sweep.step(); s.tail.step();
+    if (!s.next) {
+        for (u32 i=0;i<32;++i) out[i]=0;
+        s.next=1;
+        return;
+    }
+    // Advance the pitch envelopes at the 32-sample block rate.
+    const i32 bend = s.sweep.scale(s.bend) + (s.tail.scale(s.bend)*3>>3);
+    s.sweep.step();
+    s.tail.step();
+    // Interpolate the cubic decay and short attack over each block.
+    s.amp.level = s.amp.level>s.amp.rate ? s.amp.level-s.amp.rate : 0;
+    s.mix += frac(0x7fffffff-s.mix,7260);
+    const i32 end = s.amp.scale(s.amp.scale(s.amp.scale(s.mix)));
+    const i32 step = (end-s.body)>>5;
+    i32 gain = s.body;
+    s.body = end;
+    for (u32 i=0;i<32;++i) {
+        s.phase[0] += s.delta[0] + bend;
+        s.phase[1] += s.delta[1] + (bend>>8)*170;
+        s.phase[2] += s.delta[2] + (bend>>3)*15;
+        const i32 a = interpolate(membrane,s.phase[0]);
+        const i32 b = interpolate(membrane,s.phase[1]);
+        const i32 n = s.noise();
+        const i32 air = s.filter.pass(n,s.colour,22000);
+        const i32 tap = (wave(s.phase[2])*9>>4) + frac(n,s.bite) + (air>>3) + (s.filter.low>>1);
+        const i32 voice = a + (b>>1) + s.snap.scale(tap);
+        out[i] = shape(opxy::q31::multiply(voice,gain));
+        gain += step;
+        s.snap.step();
     }
 }
 
