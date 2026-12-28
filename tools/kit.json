@@ -704,28 +704,28 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 62,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 78,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DTUN",
         "knob": 4,
-        "default": 27,
+        "default": 0,
         "min": 0,
         "max": 127
       },
       {
         "name": "DROP",
         "knob": 5,
-        "default": 51,
+        "default": 0,
         "min": 0,
         "max": 127
       }

@@ -59,28 +59,88 @@ inline void shakerBlock(State& v, i32* out) {
     }
 }
 
+// Two detuned pulse trains excite one damped resonator. Opposite edges
+// have different weights. Split each edge over adjacent samples to avoid
+// stepping the strike time by an entire sample at high pitches.
 inline void bell(State& v, const u32* p) {
     v.reset(p[0]);
-    v.delta[0] = 540*v.pitch;
-    // The upper partial rises by about a fifth over the detune range.
-    v.delta[1] = (800 + (p[2]*(650 + p[2]) >> 8))*v.pitch;
-    v.amp.set(128 + p[1]*9/16 + p[3]/8);
-    v.snap.set(91);
-    v.bend = i32(p[3])*7000;
-    v.mix = 28500 - i32(p[3])*200;
+    const i32 d = p[1], k = p[2], r = p[3], x = i32(p[0])-64;
+    v.delta[0] = 540*v.pitch + (v.pitch*1107>>11);
+    const i32 upper = 12800 + ((k*(41521 + k*(1052 + k*6/5)/16)+512)>>10);
+    v.delta[1] = upper*(v.pitch>>4)+(upper*(v.pitch&15)>>4);
+    for (u32 i=0; i<2; ++i) {
+        v.delta[i+2] = 0x3fffffffu/(v.delta[i]>>14);
+        v.phase[i] = 32*v.delta[i];
+    }
+    // DROP shortens the loud strike relative to the two slower decays.
+    const i32 stretch = (tuning[r]>>5)+1520;
+    const i32 time = ((tuning[d]>>4)*(tuning[d]>>4)>>10);
+    const i32 warp = 1075-d*5/4-x/3-(x>0 ? x/2 : 0);
+    const i32 duration = (((time>>2)*stretch)/760*warp)>>10;
+    const i32 gain = 40632-170*d-(d*d>>1);
+    const i32 damp = (d<64 ? 64-d : 0)*(r<48 ? 48-r : 0);
+    const i32 dry = 32768*128/(128+r*4/3+r*r/45);
+    const i32 ring = (gain*dry)>>15;
+    const i32 tail = ring<6000 ? ring*3/4 : 4588;
+    v.body = 0;
+    v.bite = (ring-tail)*(9200-d*13-damp/2);
+    v.extra = tail*(9550-d*22-damp/3);
+    v.mix = gain*(26900+d*72+r*23+(x>0 ? x*(d-60) : 0));
+    v.amp.level = v.snap.level = v.tail.level = 0x7fffffff;
+    const i32 attack = (time*450)/36180;
+    const i32 decay = (duration*5100)/36180;
+    const i32 sustain = (duration*1330)/3618;
+    v.snap.rate = 0x7fffffff-(0x7fffffff/(attack+16))*32;
+    v.amp.rate = 0x7fffffff-(0x7fffffff/(decay+16))*32;
+    v.tail.rate = 0x7fffffff-(0x7fffffff/(sustain+16))*32;
+    v.colour = x>0 ? (x*x*3/2) : 0;
+    v.next = 0;
+    v.hp = v.lp = v.bend = v.pitch = 0;
+    // Cancel the DC component of the two unipolar pulse trains.
+    v.repeat = ((v.delta[0]+v.delta[1])>>11)*22/32;
+    v.filter.low = 100000;
 }
 inline void bellBlock(State& v, i32* out) {
-    for (u32 i=0; i<32; ++i) {
-        const i32 drop = v.snap.scale(v.bend);
-        v.phase[0] += v.delta[0] + drop;
-        v.phase[1] += v.delta[1] + drop;
-        const i32 a = i32(v.phase[0]) < 0 ? -4200 : 4200;
-        const i32 b = i32(v.phase[1]) < 0 ? -5300 : 5300;
-        const i32 ring = v.filter.pass(a+b, 8200, 23933);
-        const i32 x = v.smooth(a + b + (ring >> 2), 4700);
-        out[i] = shape(v.amp.scale(frac(x,v.mix)) + v.snap.scale(x + ring + x - frac(x,v.mix)));
-        v.amp.step(); v.snap.step();
+    if (!v.next) {
+        for (u32 i=0; i<32; ++i) out[i]=0;
+        v.next=1;
+        return;
     }
+    const i32 slow = v.amp.scale(v.bite)+v.tail.scale(v.extra)-1208000;
+    const i32 total = v.snap.scale(v.mix)+(slow>0 ? slow : 0);
+    v.snap.step(); v.amp.step(); v.tail.step();
+    const i32 target = total-frac(total,v.colour);
+    i32 gain = v.body ? v.body : target;
+    const i32 step = (target-gain)>>5;
+    v.body = target;
+    i32 band=v.filter.band, low=v.filter.low, direct=v.hp;
+    // Carry the unused part of each edge across block boundaries.
+    i32 db=v.lp, dl=v.bend, dd=v.pitch;
+    for (u32 i=0; i<32; ++i) {
+        low += frac(band,3955);
+        band -= frac(low,3955)+frac(band,717);
+        direct=frac(direct,11469)+dd;
+        band+=db; low+=dl;
+        db=dl=dd=0;
+        for (u32 j=0; j<2; ++j) {
+            v.phase[j]+=v.delta[j];
+            const u32 a = v.phase[j]&0x7fffffffu;
+            if (a<v.delta[j]) {
+                const i32 u = ((a>>14)*v.delta[j+2])>>15;
+                const bool half = i32(v.phase[j])<0;
+                const i32 b = half ? -92800 : 243600;
+                const i32 l = half ? 74800 : 87600;
+                const i32 h = half ? 81800 : -109000;
+                const i32 y = frac(b,u), z=frac(l,u), w=frac(h,u);
+                band+=y; low+=z; direct+=w;
+                db+=b-y; dl+=l-z; dd+=h-w;
+            }
+        }
+        out[i]=shape(opxy::q31::multiply(band+direct+i32(v.repeat),gain)*9>>6);
+        gain+=step;
+    }
+    v.filter.band=band; v.filter.low=low; v.hp=direct;
+    v.lp=db; v.bend=dl; v.pitch=dd;
 }
 
 template<bool cymbal>
