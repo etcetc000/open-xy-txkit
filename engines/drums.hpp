@@ -406,69 +406,142 @@ inline void tom8Block(State& s, i32* out) {
     else tom8Loop<false>(s,out);
 }
 
-// Coupled modes of the upper and lower heads share a fast and slow
-// tension release. A third, higher mode dies away after the strike.
+// Each head has two modes and a short, brighter strike mode. The pitch
+// drops in two stages, first rapidly and then over the rest of the hit.
+struct Head {
+    i32 root, lower, strike; // nominal frequencies in sixteenths of a Hz
+    i32 topDelay, lowerDelay, strikeDelay, tensionDelay;
+    i32 fast, slow, depth, snap;
+    i32 noise, cutoff, weight, rise;
+    i32 impact, band, low, bias, edge;
+};
+constexpr Head heads[] = {
+    {1465,975,2680, 72,77,82,92, 820,1080,765,127, 10,100,12700,1740, 124,15,25,3100,29400},
+    {1791,1191,3220, 75,51,78,68, 820,865,758,122, 13,-260,12700,1660, 120,15,25,3820,37700},
+    {2149,1463,3928, 78,60,85,92, 930,-840,716,119, 9,280,14700,1940, 111,10,11,3820,37700}
+};
+
 inline void head9(State& s, const u32* p) {
     s.reset(p[0]);
     const u32 t = p[4];
-    const i32 pitch = 97392 + (i32(p[0])-64)*507;
-    const i32 root = t==0 ? 1465 : t==1 ? 1792 : 2149;
-    s.delta[0] = (pitch*root >> 4);
-    s.delta[1] = (s.delta[0] >> 10)*(t==2 ? 698 : 685);
-    const i32 depth = (i32(p[3])*9 - i32(p[3]*p[3])/52);
-    s.bend = ((97392*root)>>13)*depth/3;
-    s.sweep.set(21);
-    s.tail.set(84);
-    s.snap.set(126);
-    const i32 d = i32(p[1])-64;
-    const i32 length = t==0 ? 24100+d*(d<0 ? 150 : 115) : 16400+d*(d<0 ? 94 : 80);
+    Head h = heads[t];
+    const i32 x = i32(p[0])-64, d = i32(p[1])-64, b = i32(p[3]);
+    i32 slowTrim=256, floorTrim=0, strikeBend=466;
+    // The mid tom's loose head loses contact with the stick more slowly.
+    // Interpolate through the low register. A tightly damped stroke keeps
+    // more of the initial excitation, including the noise component.
+    if (t==1 && p[0]<56) {
+        const i32 focus = p[0]<24 ? 64 : (56-i32(p[0]))*2;
+        i32 contact = 100-i32(p[1])*5;
+        if (contact>4*(40-i32(p[0]))) contact=4*(40-i32(p[0]));
+        if (contact>4*(88-b)) contact=4*(88-b);
+        if (contact<0) contact=0;
+        const auto blend = [&](i32 normal, i32 loose, i32 dry, i32 noisy) {
+            const i32 strike = (dry*(127-i32(p[2])) + noisy*i32(p[2]))/127;
+            const i32 low = (strike*contact + loose*(100-contact))/100;
+            return (normal*(64-focus) + low*focus)>>6;
+        };
+        h.topDelay = blend(75,83,75,65);
+        h.lowerDelay = blend(51,56,51,33);
+        h.strikeDelay = blend(78,93,90,78);
+        h.slow += blend(0,0,0,350);
+        slowTrim += blend(0,0,0,21);
+        h.snap += blend(0,0,5,0);
+        floorTrim = blend(0,0,100,0);
+        h.noise = blend(13,11,13,13);
+        h.cutoff = blend(-260,-305,-170,-215);
+        h.weight = blend(12700,14800,12700,12700);
+        h.impact = blend(120,130,98,120);
+        h.band = blend(15,12,15,30);
+        h.low = blend(25,2,8,50);
+        h.edge = blend(37700,53450,25700,55700);
+        strikeBend = blend(466,456,466,466);
+    }
+    const i32 pitch = 97392+x*507;
+    s.delta[0] = pitch*h.root>>4;
+    s.delta[1] = pitch*h.lower>>4;
+    s.delta[2] = pitch*h.strike>>4;
+    // The remaining oscillator slots are free for latched strike gains.
+    s.delta[3] = t;
+    s.delta[4] = strikeBend;
+    s.delta[5] = h.edge;
+    s.phase[3] = h.impact;
+    s.phase[4] = h.band;
+    s.phase[5] = h.low;
+    s.phase[0] = 0u-s.delta[0]*u32(h.topDelay-32);
+    s.phase[1] = 0u-s.delta[1]*u32(h.lowerDelay-32);
+    s.phase[2] = 0u-s.delta[2]*u32(h.strikeDelay-32);
+    const i32 moment = h.tensionDelay + 554000000/(s.delta[0]>>1)/2;
+    s.repeat = (moment-16)>>5;
+    const i32 fast = h.fast+b*5/2+x/2;
+    const i32 slow = fast*9+h.slow;
+    s.sweep.level = s.tail.level = 0x7fffffff;
+    s.sweep.rate = 0x7fffffff-(0x7fffffff/(fast+16))*32;
+    s.tail.rate = 0x7fffffff-(0x7fffffff/(slow+16))*32;
+    const i32 hi = (97392*h.root)>>14;
+    s.bend = hi*(b*h.depth/(b+68))*(256+x*5/6)/256;
+    s.bend = (s.bend>>8)*256;
+    s.hp = (hi*(b*(164-b/3)/78)>>8)*slowTrim;
+    s.snap.set(h.snap);
+    const i32 tau = 3120+d*12-(d*d*(d<0 ? 4 : 2)>>6);
+    const i32 length = t==0 ? tau*3/2 : tau;
+    s.lp = floorTrim+380-d*5+(d*d>>5);
     s.amp.level = 0x7fffffff;
-    s.amp.rate = 0x7fffffff / (length>>5);
+    s.amp.rate = 0x7fffffff-(0x7fffffff/(length+16))*32;
     s.body = 0;
-    s.bite = i32(p[2])*10;
-    s.colour = i32(s.delta[0])>>12;
+    s.bite = i32(p[2])*h.noise;
+    s.colour = h.cutoff+(i32(s.delta[0])>>14);
     s.next = 0;
     s.mix = 0;
-    s.delta[2] = (s.delta[0]>>10)*(t==2 ? 1877 : 1830);
+    s.extra = h.weight+(d<0 ? d*102 : d*17);
 }
 inline void head9Block(State& s, i32* out) {
     if (!s.next) {
-        for (u32 i=0;i<32;++i) out[i]=0;
+        for (u32 i=0; i<32; ++i) out[i]=0;
         s.next=1;
         return;
     }
-    // Advance the pitch envelopes at the 32-sample block rate.
-    const i32 bend = s.sweep.scale(s.bend) + (s.tail.scale(s.bend)*3>>3);
-    s.sweep.step();
-    s.tail.step();
-    // Interpolate the cubic decay and short attack over each block.
-    s.amp.level = s.amp.level>s.amp.rate ? s.amp.level-s.amp.rate : 0;
-    s.mix += frac(0x7fffffff-s.mix,7260);
-    const i32 end = s.amp.scale(s.amp.scale(s.amp.scale(s.mix)));
+    const Head& h = heads[s.delta[3]];
+    i32 bend = 0;
+    if (s.repeat) --s.repeat;
+    else {
+        bend = s.sweep.scale(s.bend)+s.tail.scale(s.hp);
+        s.sweep.step();
+        s.tail.step();
+    }
+    // Interpolate the product of the rising and falling envelopes.
+    s.amp.step();
+    s.mix += frac(0x7fffffff-s.mix,h.rise);
+    const i32 pressure = s.amp.scale(47400)-s.lp;
+    const i32 end = frac(s.mix,pressure>32767 ? 32767 : pressure<0 ? 0 : pressure);
     const i32 step = (end-s.body)>>5;
     i32 gain = s.body;
     s.body = end;
-    // Render the two heads first so their increments and phases fit
-    // in registers. Reuse the output block for the intermediate sum.
-    const u32 da = s.delta[0] + bend;
-    const u32 db = s.delta[1] + (bend>>8)*170;
-    const u32 dc = s.delta[2] + (bend>>3)*15;
-    u32 a = s.phase[0], b = s.phase[1];
-    for (u32 i=0;i<32;++i) {
-        a += da;
-        b += db;
-        out[i] = interpolate(membrane,a) + (interpolate(membrane,b)>>1);
+    const u32 da = s.delta[0]+bend;
+    const u32 db = s.delta[1]+(bend>>10)*(s.delta[3]==2 ? 695 : 683);
+    const u32 dc = s.delta[2]+(bend>>8)*s.delta[4];
+    // Keep the paired oscillators in registers. The membrane bias falls
+    // to zero with the body, independently of the strike envelope.
+    u32 a=s.phase[0], b=s.phase[1];
+    for (u32 i=0; i<32; ++i) {
+        a+=da;
+        b+=db;
+        out[i] = interpolate(membrane,a)-h.bias+frac(interpolate(membrane,b),s.extra);
     }
-    s.phase[0] = a;
-    s.phase[1] = b;
-    for (u32 i=0;i<32;++i) {
-        s.phase[2] += dc;
+    s.phase[0]=a;
+    s.phase[1]=b;
+    for (u32 i=0; i<32; ++i) {
+        s.phase[2]+=dc;
         const i32 n = s.noise();
         const i32 air = s.filter.pass(n,s.colour,22000);
-        const i32 tap = (wave(s.phase[2])*9>>4) + frac(n,s.bite) + (air>>3) + (s.filter.low>>1);
-        const i32 voice = out[i] + s.snap.scale(tap);
-        out[i] = shape(opxy::q31::multiply(voice,gain));
-        gain += step;
+        const i32 tap = (interpolate(membrane,s.phase[2])*i32(s.phase[3])>>7)+frac(n,s.bite)
+                      + (air*i32(s.phase[4])>>7)+(s.filter.low*i32(s.phase[5])>>7);
+        const i32 voice = opxy::q31::multiply(out[i],gain)+s.snap.scale(tap);
+        if (s.next<97) {
+            const i32 age=i32(s.next++);
+            out[i] = age<48 ? age*i32(s.delta[5]) : shape((voice*(age-48)+4000*(96-age))>>6);
+        } else out[i]=shape(voice);
+        gain+=step;
         s.snap.step();
     }
 }
