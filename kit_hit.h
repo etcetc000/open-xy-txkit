@@ -31,7 +31,7 @@ alignas(32) const HitModel hit_model[models] = {
     {59600, TX8XT, 5, voice_words<tx8xt::State>(), 0},
     {59600, TX8CB, 0, voice_words<tx8cb::State>(), 0},
     {59600, TX8MA, 0, voice_words<tx8ma::State>(), 0},
-    {59600, TX8CL, 0, voice_words<tx8cl::State>(), 0},
+    {65536, TX8CL, 0, voice_words<tx8cl::State>(), 0},
     {59600, TX8HH, 0, voice_words<tx8hh::State>(), 0},
     {59600, TX8HH, 1, voice_words<tx8hh::State>(), 0},
     {59600, TX8CY, 0, voice_words<tx8cy::State>(), 0},

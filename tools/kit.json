@@ -65,28 +65,28 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 67,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "ATK",
         "knob": 4,
-        "default": 23,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 5,
-        "default": 37,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "SIGH",
         "knob": 6,
-        "default": 58,
+        "default": 64,
         "min": 0,
         "max": 127
       }
@@ -95,42 +95,42 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 61,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 54,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "ATK",
         "knob": 4,
-        "default": 49,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TUNE",
         "knob": 5,
-        "default": 60,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DRV",
         "knob": 6,
-        "default": 28,
+        "default": 0,
         "min": 0,
         "max": 127
       },
       {
         "name": "DPTH",
         "knob": 7,
-        "default": 77,
+        "default": 64,
         "min": 0,
         "max": 127
       }
@@ -188,14 +188,14 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 54,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "SNAP",
         "knob": 4,
-        "default": 83,
+        "default": 64,
         "min": 0,
         "max": 127
       },
@@ -211,42 +211,42 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 60,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 61,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "SNAP",
         "knob": 4,
-        "default": 75,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 5,
-        "default": 105,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DTUN",
         "knob": 6,
-        "default": 40,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "BEND",
         "knob": 7,
-        "default": 90,
+        "default": 64,
         "min": 0,
         "max": 127
       }
@@ -385,21 +385,21 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 61,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 67,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 4,
-        "default": 33,
+        "default": 0,
         "min": 0,
         "max": 127
       }
@@ -415,14 +415,14 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 48,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 4,
-        "default": 62,
+        "default": 0,
         "min": 0,
         "max": 127
       }
@@ -513,21 +513,21 @@
       {
         "name": "NOIS",
         "knob": 4,
-        "default": 93,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DIOD",
         "knob": 5,
-        "default": 70,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TUNE",
         "knob": 6,
-        "default": 63,
+        "default": 64,
         "min": 0,
         "max": 127
       },
@@ -543,28 +543,28 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 67,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 62,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "NOIS",
         "knob": 4,
-        "default": 93,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "BEND",
         "knob": 5,
-        "default": 95,
+        "default": 64,
         "min": 0,
         "max": 127
       },
@@ -704,28 +704,28 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 62,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 78,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DTUN",
         "knob": 4,
-        "default": 27,
+        "default": 0,
         "min": 0,
         "max": 127
       },
       {
         "name": "DROP",
         "knob": 5,
-        "default": 51,
+        "default": 0,
         "min": 0,
         "max": 127
       }
@@ -741,14 +741,14 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 48,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "GATE",
         "knob": 4,
-        "default": 63,
+        "default": 64,
         "min": 0,
         "max": 127
       }
@@ -1068,7 +1068,7 @@
     "TX8 HC": 59600,
     "TX8 CB": 59600,
     "TX8 MA": 59600,
-    "TX8 CL": 59600,
+    "TX8 CL": 65536,
     "TX8 CH": 59600,
     "TX8 OH": 59600,
     "TX8 CY": 59600,
