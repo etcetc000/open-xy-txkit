@@ -225,40 +225,45 @@ inline void rim8Block(State& s, i32* out) {
     }
 }
 
-// Three resonances feed the same soft limiter. Damping the shell
-// independently leaves the stick audible at high tone settings.
+// Three modes decay into a shared clipper. The tone knob moves the
+// high-pass resonance independently of the stick and drum pitches.
 inline void rim9(State& s, const u32* p) {
     s.reset((p[0]+64)>>1);
     const i32 pitch = s.pitch + ((p[0]&1) ? s.pitch/184 : 0);
     const i32 x = i32(p[0])-64, d = i32(p[1])-64, t = i32(p[2]);
-    s.delta[0] = pitch*216;
-    s.delta[1] = pitch*493;
-    s.delta[2] = pitch*1045;
-    s.phase[0] = 0x01000000u*u32(26);
-    s.phase[1] = 0x01000000u*u32(61);
-    s.phase[2] = 0x01000000u*u32(-12);
-    const i32 shapeTime = (2*d - 6*x)/64;
-    s.amp.set(90 + shapeTime);
-    s.snap.set(80 + shapeTime);
-    s.sweep.set(67 + shapeTime);
-    s.tail.set(78 + shapeTime);
-    s.body = 26058 - t*161;
-    s.bite = 17930 - t*14;
-    s.mix = 26500 + t*47;
-    s.colour = 23379;
-    s.extra = 27861 - d*22;
+    s.delta[0] = pitch*218+pitch*3/10;
+    s.delta[1] = pitch*489+pitch/5;
+    s.delta[2] = pitch*1048;
+    s.phase[0] = 848300000u-s.delta[0];
+    s.phase[1] = 718400000u-s.delta[1];
+    s.phase[2] = 220100000u-s.delta[2];
+    s.amp.level = 286045000;
+    s.snap.level = 508740000;
+    s.tail.level = s.sweep.level = 0x7fffffff;
+    s.amp.rate = 0x7fffffff-pitch*83/2;
+    s.snap.rate = 0x7fffffff-pitch*100;
+    s.sweep.rate = 0x7fffffff-pitch*238;
+    const i32 duration = 975+d*9;
+    s.tail.rate = 0x7fffffff-(pitch*4410/duration)*5;
+    s.mix = 153800-d*207+(d*d>>1)+x*66+t*36;
+    s.colour = 1052 + t*(955+t*5)/128;
+    s.extra = 20700+t*9;
+    s.bite = 13000+x*38-(t*t>>4);
 }
 inline void rim9Block(State& s, i32* out) {
     for (u32 i=0; i<32; ++i) {
-        const i32 drum = s.amp.scale(frac(s.sin(0),s.body));
-        const i32 shell = drum - frac(s.tail.scale(drum),s.colour);
-        const i32 rim = s.snap.scale(frac(s.sin(1),s.bite));
-        const i32 stick = s.sweep.scale(frac(s.sin(2),s.mix));
-        const i32 a = shell + rim + stick;
-        const i32 drive = a + ((a*35) >> 4);
-        const i32 limited = shape(drive) >> 8;
-        out[i] = s.smooth(limited,s.extra)*164;
+        const i32 strike = s.amp.scale(s.sin(0))+s.snap.scale(s.sin(1))
+                         + s.sweep.scale(s.sin(2));
+        const i32 clip = strike>1749 ? 1749 : strike< -1749 ? -1749 : strike;
+        out[i] = s.tail.scale((clip*s.mix)>>10);
         s.amp.step(); s.snap.step(); s.sweep.step(); s.tail.step();
+    }
+    for (u32 i=0; i<32; ++i) {
+        s.filter.low+=frac(s.filter.band,s.colour);
+        const i32 high=out[i]-s.filter.low-frac(s.filter.band,s.extra);
+        s.filter.band+=frac(high,s.colour);
+        const i32 y=s.smooth(high,s.bite);
+        out[i]=y>524287 ? 8388607 : y< -524287 ? -8388607 : y*16;
     }
 }
 
