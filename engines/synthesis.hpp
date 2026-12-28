@@ -163,22 +163,21 @@ inline void tom(State& v, const u32* p) {
     v.bite = (nine ? 48 + i32(t)*6 : conga ? 9 : 20)*i32(p[2]);
     v.body = nine ? 30667 : t == 4 ? 16300 : 25567;
     v.mix = nine ? 9467 : 0;
-    v.next = nine ? 1 : 0;
     v.extra = nine ? 5600 : 5117;
-    v.repeat = nine ? 3 : 1;
     v.phase[1] = nine ? 0x14000000u : 0x85000000u;
 }
+template<bool nine>
 inline void tomBlock(State& v, i32* out) {
-    if (v.next && v.amp.level < 0x0c000000) v.amp.rate -= 9200;
+    if (nine && v.amp.level < 0x0c000000) v.amp.rate -= 9200;
     for (u32 i=0; i<32; ++i) {
         const u32 rise = v.sweep.scale(v.bend);
         const i32 over = v.tail.scale(frac(v.sin(1, rise >> 3), v.colour));
         const i32 drum = frac(v.sin(0, rise), v.body) + over;
         const i32 n = v.snap.scale(frac(v.smooth(v.noise(), v.extra), v.bite));
-        const i32 bloom = drum - v.snap.scale(frac(drum, v.mix));
+        const i32 bloom = nine ? drum - v.snap.scale(frac(drum, v.mix)) : drum;
         const i32 hit = v.amp.scale(bloom) + n;
         // Even partial from asymmetric compression of the drum head.
-        const i32 square = ((hit >> 1) * (hit >> 1) >> 16)*i32(v.repeat);
+        const i32 square = ((hit >> 1) * (hit >> 1) >> 16)*(nine ? 3 : 1);
         out[i] = shape(hit + v.high(square, 540));
         v.amp.step(); v.snap.step(); v.sweep.step(); v.tail.step();
     }

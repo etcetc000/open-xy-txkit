@@ -194,13 +194,13 @@ namespace tx8xt {
 using synth::State;
 using synth::idle;
 inline void trigger(State& s, const u32* p) { synth::tom<false>(s,p); }
-inline void render(State& s, i32* out) { synth::tomBlock(s,out); }
+inline void render(State& s, i32* out) { synth::tomBlock<false>(s,out); }
 }
 namespace tx9xt {
 using synth::State;
 using synth::idle;
 inline void trigger(State& s, const u32* p) { synth::tom<true>(s,p); }
-inline void render(State& s, i32* out) { synth::tomBlock(s,out); }
+inline void render(State& s, i32* out) { synth::tomBlock<true>(s,out); }
 }
 namespace tx8cp {
 using synth::State;
