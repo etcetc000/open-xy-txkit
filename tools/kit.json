@@ -385,21 +385,21 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 61,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 67,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 4,
-        "default": 33,
+        "default": 0,
         "min": 0,
         "max": 127
       }
@@ -415,14 +415,14 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 48,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TONE",
         "knob": 4,
-        "default": 62,
+        "default": 0,
         "min": 0,
         "max": 127
       }
@@ -513,21 +513,21 @@
       {
         "name": "NOIS",
         "knob": 4,
-        "default": 93,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DIOD",
         "knob": 5,
-        "default": 70,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TUNE",
         "knob": 6,
-        "default": 63,
+        "default": 64,
         "min": 0,
         "max": 127
       },
@@ -543,28 +543,28 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 67,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 62,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "NOIS",
         "knob": 4,
-        "default": 93,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "BEND",
         "knob": 5,
-        "default": 95,
+        "default": 64,
         "min": 0,
         "max": 127
       },
@@ -741,14 +741,14 @@
       {
         "name": "DEC",
         "knob": 2,
-        "default": 48,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "GATE",
         "knob": 4,
-        "default": 63,
+        "default": 64,
         "min": 0,
         "max": 127
       }
@@ -1068,7 +1068,7 @@
     "TX8 HC": 59600,
     "TX8 CB": 59600,
     "TX8 MA": 59600,
-    "TX8 CL": 59600,
+    "TX8 CL": 65536,
     "TX8 CH": 59600,
     "TX8 OH": 59600,
     "TX8 CY": 59600,

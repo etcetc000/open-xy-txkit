@@ -55,5 +55,28 @@ int main() {
             strike(m, knobs, a);
         }
     }
+    // The damper must not change the strike. A longer gate lets the
+    // resonator ring well past the shortest contact time.
+    constexpr u32 clave = 20;
+    u8 shortGate[8] = {64, 112, 0};
+    u8 longGate[8] = {64, 112, 127};
+    strike(clave, shortGate, a);
+    strike(clave, longGate, b);
+    check(std::memcmp(a.frames,b.frames,320*sizeof(i32)) == 0, clave, "gate changed attack");
+    i64 shortSum = 0, longSum = 0;
+    for (unsigned i = 1000; i < 1800; ++i) {
+        shortSum += a.frames[i] < 0 ? -i64(a.frames[i]) : a.frames[i];
+        longSum += b.frames[i] < 0 ? -i64(b.frames[i]) : b.frames[i];
+    }
+    check(longSum > 10*shortSum, clave, "gate failed to damp the bar");
+    // Exercise independent control corners as well as linked sweeps.
+    for (u32 m : {10u,12u,13u,14u,15u,16u,17u,20u,27u,28u,29u,30u}) {
+        for (u32 bits=0; bits < (1u << parameter_count(m)); ++bits) {
+            u8 knobs[8] = {};
+            for (u32 j=0; j<parameter_count(m); ++j)
+                knobs[j] = (bits & (1u<<j)) ? 127 : 0;
+            strike(m,knobs,a);
+        }
+    }
     return failures ? 1 : 0;
 }

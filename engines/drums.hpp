@@ -37,40 +37,6 @@ inline void clapBlock(State& v, i32* out) {
     }
 }
 
-// The stick, shell and rim decay at different rates. The short rim
-// mode gets most of the initial energy. Only the shell persists.
-template<bool nine, bool clave = false>
-inline void wood(State& v, const u32* p) {
-    v.reset(p[0]);
-    if (nine) v.pitch = 68800 + i32(p[0])*453;
-    v.delta[0] = v.pitch * (clave ? 2532 : nine ? 220 : 551);
-    v.delta[1] = v.pitch * (clave ? 3850 : nine ? 1050 : 1795);
-    v.delta[2] = v.pitch * (clave ? 5090 : nine ? 486 : 464);
-    const u32 gate = 65 + (p[2] < 64 ? p[2]*9/16 : 36 + (p[2]-64)/9);
-    const u32 decay = 62 + p[1]*5/8;
-    v.amp.set(clave ? (decay < gate ? decay : gate) : (nine ? 90 : 52) + p[1]/6);
-    v.snap.set((clave ? 41 : nine ? 60 : 53) + p[1]/7);
-    v.sweep.set(clave ? 19 + p[2]/4 : (nine ? 66 : 42) + p[1]/9);
-    v.extra = nine ? 28067 : 0;
-    v.colour = clave ? 0 : nine ? 3400 : 21100;
-    v.lp = nine || clave || p[0] < 77 ? 0 : (i32(p[0])-77)*444;
-    v.mix = clave ? 600 : (nine ? 25400 : 22133) + i32(p[2])*135;
-    v.bite = clave ? 900 + i32(p[2])*39 : nine ? 22800 : 14767;
-    v.body = clave ? 28767 : (nine ? 24833 : 14200) - i32(p[2])*69;
-    v.phase[2] = nine ? 0x56000000u : 0x91000000u;
-}
-inline void woodBlock(State& v, i32* out) {
-    for (u32 i=0; i<32; ++i) {
-        const i32 shell = v.amp.scale(frac(v.sin(0), v.body));
-        const i32 carrier = v.sin(1);
-        const i32 edge = carrier < 0 ? -v.colour : v.colour;
-        const i32 rim = (v.snap.scale(carrier + edge) >> 1) * v.mix >> 14;
-        const i32 strike = v.sweep.scale(frac(v.sin(2), v.bite) + (v.noise() >> 4));
-        const i32 hit = shell - v.snap.scale(frac(shell, v.extra)) + rim + strike;
-        out[i] = shape(hit - frac(hit, v.lp));
-        v.amp.step(); v.snap.step(); v.sweep.step();
-    }
-}
 inline void shaker(State& v, const u32* p) {
     v.reset(p[0]);
     // A shaker gathers energy until the beads strike the far wall.
@@ -164,6 +130,162 @@ inline void metalBlock(State& v, i32* out) {
         v.amp.step(); v.snap.step();
     }
 }
+// An overdriven rim and a shorter edge mode excite the drum body.
+inline void rim8(State& s, const u32* p) {
+    s.reset(p[0]);
+    const i32 x = i32(p[0])-64, d = i32(p[1])-64, t = i32(p[2]);
+    s.delta[0] = s.pitch*1791;
+    s.delta[1] = s.pitch*511;
+    s.delta[2] = s.pitch*3240;
+    s.phase[0] = 0x01000000u*u32(154);
+    s.phase[1] = 0x01000000u*u32(-25);
+    s.phase[2] = 0x01000000u*u32(164);
+    const i32 time = (d - 7*x)/64;
+    s.amp.set(51+time);
+    s.snap.set(55+time);
+    s.sweep.set(54+time);
+    s.body = 11336 - t*27;
+    s.bite = 13030 - t*124;
+    s.mix = 10566;
+    s.colour = 13839;
+    s.extra = 26742 - d*42;
+    s.bend = 5166;
+}
+inline void rim8Block(State& s, i32* out) {
+    for (u32 i=0; i<32; ++i) {
+        const i32 carrier = s.sin(0);
+        const i32 rim = s.amp.scale(frac(carrier,s.body) + (carrier < 0 ? -s.colour : s.colour));
+        const i32 shell = s.snap.scale(frac(s.sin(1),s.bite));
+        const i32 strike = s.sweep.scale(frac(s.sin(2),s.mix) + frac(s.noise(),s.bend));
+        const i32 hit = rim + shell + strike;
+        const i32 drive = hit + ((hit*60) >> 4);
+        const i32 clip = drive > 32000 ? 32000 : drive < -32000 ? -32000 : drive;
+        out[i] = s.smooth(clip,s.extra)*175;
+        s.amp.step(); s.snap.step(); s.sweep.step();
+    }
+}
+
+// Three resonances feed the same soft limiter. Damping the shell
+// independently leaves the stick audible at high tone settings.
+inline void rim9(State& s, const u32* p) {
+    s.reset((p[0]+64)>>1);
+    const i32 pitch = s.pitch + ((p[0]&1) ? s.pitch/184 : 0);
+    const i32 x = i32(p[0])-64, d = i32(p[1])-64, t = i32(p[2]);
+    s.delta[0] = pitch*216;
+    s.delta[1] = pitch*493;
+    s.delta[2] = pitch*1045;
+    s.phase[0] = 0x01000000u*u32(26);
+    s.phase[1] = 0x01000000u*u32(61);
+    s.phase[2] = 0x01000000u*u32(-12);
+    const i32 shapeTime = (2*d - 6*x)/64;
+    s.amp.set(90 + shapeTime);
+    s.snap.set(80 + shapeTime);
+    s.sweep.set(67 + shapeTime);
+    s.tail.set(78 + shapeTime);
+    s.body = 26058 - t*161;
+    s.bite = 17930 - t*14;
+    s.mix = 26500 + t*47;
+    s.colour = 23379;
+    s.extra = 27861 - d*22;
+}
+inline void rim9Block(State& s, i32* out) {
+    for (u32 i=0; i<32; ++i) {
+        const i32 drum = s.amp.scale(frac(s.sin(0),s.body));
+        const i32 shell = drum - frac(s.tail.scale(drum),s.colour);
+        const i32 rim = s.snap.scale(frac(s.sin(1),s.bite));
+        const i32 stick = s.sweep.scale(frac(s.sin(2),s.mix));
+        const i32 a = shell + rim + stick;
+        const i32 drive = a + ((a*35) >> 4);
+        const i32 limited = shape(drive) >> 8;
+        out[i] = s.smooth(limited,s.extra)*164;
+        s.amp.step(); s.snap.step(); s.sweep.step(); s.tail.step();
+    }
+}
+
+// The head relaxes as the hit decays. A driven, symmetric resonator
+// adds a short third harmonic without a second free-running oscillator.
+inline void tom8(State& s, const u32* p) {
+    s.reset(p[0]);
+    constexpr i32 roots[] = {91, 140, 191, 201, 291, 426};
+    constexpr i32 length[] = {160, 147, 140, 161, 140, 140};
+    constexpr i32 levels[] = {20900, 20300, 24900, 24100, 17000, 24900};
+    const u32 t = p[5];
+    const bool conga = t >= 3;
+    const i32 x = i32(p[0])-64, d = i32(p[1])-64;
+    const i32 drive = i32(p[3])-64, tune = i32(p[4])-64;
+    const i32 shift = tune*29 + tune*tune/16 + drive*12;
+    const i32 pitch = s.pitch + ((s.pitch*shift) >> 14);
+    s.delta[0] = pitch*roots[t];
+    const i32 shortTime = !conga ? d*5/16 : d*(t == 4 ? 83 : 120)/(85-d);
+    const i32 time = length[t] + (d >= 0 ? d*33/32 : shortTime)
+                   - (x*5+8)/16 - (x > 0 && d > 0 ? x*d/640 : 0);
+    const i32 decay = time > 240 ? 240 : time;
+    s.amp.set(decay);
+    s.sweep.set(decay-6);
+    s.snap.set(conga ? 64 : 68 + p[2]/3 + p[1]/5);
+    const i32 depth = (t < 3 ? 52 : t == 3 ? 20 : 15);
+    s.bend = (i32(s.delta[0]) >> 14)*i32(p[3])*depth;
+    const i32 excitation = (levels[t]*(128+drive) >> 7)*(256+tune) >> 8;
+    const i32 level = excitation*(128+x+x*x/180) >> 7;
+    const i32 noise = i32(p[2])*i32(p[2]);
+    const i32 limit = conga ? 31800 : 31700 - noise/2;
+    const i32 amp = conga ? level : (level*((45056-noise) >> 2) >> 13) - level/4;
+    s.body = amp > limit ? limit : amp;
+    s.colour = i32(p[3]) * (conga ? (t == 3 ? 12 : 8) : 21);
+    s.bite = noise >> (conga ? 9 : 3);
+    s.phase[0] = 0x12000000u;
+}
+inline void tom8Block(State& s, i32* out) {
+    for (u32 i=0; i<32; ++i) {
+        const i32 a = s.sin(0, s.sweep.scale(s.bend));
+        const i32 third = 3*a - 4*frac(frac(a,a),a);
+        const i32 drum = a + s.sweep.scale(frac(third,s.colour));
+        const i32 n = s.snap.scale(frac(s.smooth(s.noise(),1250),s.bite));
+        const i32 level = s.amp.scale(s.body);
+        out[i] = ((drum*level) >> 7) + n*256;
+        s.amp.step(); s.sweep.step(); s.snap.step();
+    }
+}
+
+// Two resonant heads share a strike. The lower head responds
+// more slowly. A short burst of filtered noise supplies the attack.
+inline void head9(State& s, const u32* p) {
+    s.reset(p[0]);
+    const u32 t = p[4];
+    const i32 d = i32(p[1])-64;
+    const i32 pitch = 97392 + (i32(p[0])-64)*466;
+    const i32 root = (4 + i32(t))*242;
+    s.delta[0] = (pitch*root >> 3);
+    s.delta[1] = (s.delta[0] >> 8)*171;
+    const i32 time = (t ? 155 : 167) + (d < 0 ? d*15/64 : d*8/64);
+    s.amp.set(time);
+    s.snap.set(133);
+    s.sweep.set(142);
+    s.tail.set(102);
+    s.bend = (i32(s.delta[0]) >> 11)*(74 + i32(p[3])*13);
+    s.phase[1] = 0x01000000u*u32(5);
+    s.colour = 29546;
+    s.body = 28978;
+    s.bite = i32(p[2])*86;
+    s.mix = 18179;
+    s.extra = 3523;
+}
+inline void head9Block(State& s, i32* out) {
+    if (s.amp.level < 0x0c000000) s.amp.rate -= 6186;
+    for (u32 i=0; i<32; ++i) {
+        const i32 rise = s.sweep.scale(s.bend);
+        const i32 a = frac(s.sin(0,rise),s.body);
+        const i32 b = frac(s.sin(1),s.colour);
+        const i32 drum = a - b;
+        const i32 n = s.snap.scale(frac(s.smooth(s.noise(),s.extra),s.bite));
+        const i32 bloom = drum - s.tail.scale(frac(drum,s.mix));
+        const i32 hit = s.amp.scale(bloom) + n;
+        const i32 square = ((hit >> 1) * (hit >> 1) >> 16)*6;
+        out[i] = shape(hit + s.high(square, 150));
+        s.amp.step(); s.snap.step(); s.sweep.step(); s.tail.step();
+    }
+}
+
 } // synth
 
 namespace tx8bd {
@@ -193,14 +315,14 @@ inline void render(State& s, i32* out) { synth::snareBlock(s,out); }
 namespace tx8xt {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::tom<false>(s,p); }
-inline void render(State& s, i32* out) { synth::tomBlock<false>(s,out); }
+inline void trigger(State& s, const u32* p) { synth::tom8(s,p); }
+inline void render(State& s, i32* out) { synth::tom8Block(s,out); }
 }
 namespace tx9xt {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::tom<true>(s,p); }
-inline void render(State& s, i32* out) { synth::tomBlock<true>(s,out); }
+inline void trigger(State& s, const u32* p) { synth::head9(s,p); }
+inline void render(State& s, i32* out) { synth::head9Block(s,out); }
 }
 namespace tx8cp {
 using synth::State;
@@ -217,20 +339,59 @@ inline void render(State& s, i32* out) { synth::clapBlock(s,out); }
 namespace tx8cl {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::wood<false,true>(s,p); }
-inline void render(State& s, i32* out) { synth::woodBlock(s,out); }
+// A struck bar has one strong mode. Higher pitches ring down faster.
+// GATE controls when the damper touches the bar, independently of DEC.
+inline void trigger(State& s, const u32* p) {
+    s.reset(p[0]);
+    const i32 x = i32(p[0]) - 64;
+    const i32 length = 99*128 + (i32(p[1])-64)*80 - x*67 + x*(x+64)/48;
+    const i32 ix = length >> 7;
+    const i32 a = synth::falls[ix], b = synth::falls[ix+1];
+    s.amp.level = 0x7fffffff;
+    s.amp.rate = a + (((b-a)*(length & 127)) >> 7);
+    const i32 nominal = 2529*s.pitch + (s.pitch >> 1);
+    s.delta[0] = nominal + opxy::q31::multiply(nominal, (0x7fffffff-s.amp.rate) >> 1);
+    s.phase[0] = 0x40000000u - (s.delta[0] >> 1);
+    const i32 weight = s.pitch*212 >> 9;
+    s.body = weight < 29500 ? weight : 29500 + (s.pitch >> 7);
+    const i32 t = synth::tuning[p[2]] >> 3;
+    s.next = opxy::q31::multiply(t*t, 22090);
+    // Combine a fast contact, a slower damper and a faint residual ring.
+    const u32 time = (p[2]*5 + 4)/8;
+    s.snap.set(3 + time);
+    for (int i=0; i<4; ++i) s.snap.rate = opxy::q31::multiply(s.snap.rate,s.snap.rate);
+    s.sweep.set(7 + time);
+    s.sweep.rate = opxy::q31::multiply(s.sweep.rate,s.sweep.rate);
+    s.tail.set(48 + time);
+}
+inline void render(State& s, i32* out) {
+    for (u32 i=0; i<32; ++i) {
+        if (s.next) --s.next;
+        else {
+            s.snap.step();
+            s.sweep.step();
+            s.tail.step();
+        }
+        const i32 gate = (s.snap.level >> 8)*187 + (s.sweep.level >> 8)*56
+                       + (s.tail.level >> 8)*9 + 0x01000000;
+        const i32 level = s.amp.scale(gate);
+        const i32 tone = s.sin(0)*s.body;
+        out[i] = opxy::q31::multiply(tone, level) >> 7;
+        s.amp.step();
+    }
+}
 }
 namespace tx8rs {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::wood<false>(s,p); }
-inline void render(State& s, i32* out) { synth::woodBlock(s,out); }
+inline void trigger(State& s, const u32* p) { synth::rim8(s,p); }
+inline void render(State& s, i32* out) { synth::rim8Block(s,out); }
 }
 namespace tx9rs {
 using synth::State;
 using synth::idle;
-inline void trigger(State& s, const u32* p) { synth::wood<true>(s,p); }
-inline void render(State& s, i32* out) { synth::woodBlock(s,out); }
+inline void trigger(State& s, const u32* p) { synth::rim9(s,p); }
+inline void render(State& s, i32* out) { synth::rim9Block(s,out); }
 }
 namespace tx8ma {
 using synth::State;
