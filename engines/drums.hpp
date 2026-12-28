@@ -202,6 +202,66 @@ inline void rim9Block(State& s, i32* out) {
     }
 }
 
+// Each tom has a reproducible rattle. Reselect the noise stream every
+// 256 frames, keeping the filters continuous. These are independent
+// PRNG seeds (PCG64 seed 523996) selected by spectral fit.
+constexpr u32 rattleSeeds[3][96] = {
+    {
+        3069854604u, 3438923588u, 3593603018u, 3222618454u, 3480080952u, 3374480707u,
+        2729637897u, 2579378791u, 2120418047u, 1318434580u, 0u, 549712092u,
+        3415475842u, 864845272u, 29690934u, 0u, 0u, 3921883449u,
+        1807594197u, 3642250942u, 3085836502u, 1485952651u, 3292220599u, 3574274851u,
+        1972455597u, 2437985798u, 2955017148u, 524326936u, 0u, 0u,
+        662059553u, 3688034936u, 1213175379u, 3104373042u, 3838287678u, 2567319343u,
+        1586544807u, 4238993932u, 2773619780u, 1886600575u, 3432760458u, 0u,
+        2047422929u, 3102482281u, 663894385u, 1892350128u, 4009835528u, 1816967011u,
+        848911460u, 3359087650u, 0u, 4082667018u, 2407211575u, 3601694575u,
+        3234416952u, 604025182u, 3082252031u, 3148620837u, 3551700794u, 0u,
+        2069478777u, 2648067145u, 0u, 4098019140u, 1047776095u, 900680024u,
+        2832383951u, 3181677543u, 1878078272u, 0u, 2214884046u, 0u,
+        4216819791u, 59526750u, 3688892554u, 3827284522u, 3953543930u, 1892626329u,
+        3011291762u, 0u, 1666598039u, 2941114955u, 2168954017u, 392234206u,
+        2390613918u, 851576754u, 0u, 0u, 0u, 0u,
+        1801495210u, 3272118703u, 0u, 3644383678u, 3109700616u, 1003452523u,
+    },
+    {
+        2379189974u, 1346596406u, 2564483817u, 1659825092u, 611839657u, 3021774417u,
+        545355907u, 3697941388u, 4183234213u, 4212776063u, 338497979u, 0u,
+        4246776904u, 104283397u, 1093883654u, 2966188855u, 1493559650u, 4012244396u,
+        342573757u, 2480704034u, 3104843356u, 733178900u, 3090211898u, 819324062u,
+        1702153525u, 1607300820u, 87422907u, 2805293938u, 2445077580u, 66938997u,
+        1869179494u, 762844813u, 385213128u, 3000407006u, 1814272594u, 1674886610u,
+        1238728082u, 2809188577u, 2112469529u, 1868829237u, 1296176007u, 434268125u,
+        2471091220u, 1691109759u, 679324654u, 3384789154u, 0u, 3240896880u,
+        2117490076u, 3040105250u, 1192112566u, 0u, 1116750389u, 3853353269u,
+        0u, 140493654u, 2861124965u, 1192052735u, 0u, 0u,
+        0u, 3458184953u, 0u, 0u, 2224317214u, 2521367277u,
+        444519659u, 1029626675u, 0u, 1279835493u, 1253562580u, 3657346885u,
+        3405081462u, 3274306680u, 2457492317u, 4146769295u, 1317228309u, 3822849736u,
+        992987035u, 645405499u, 4156658291u, 1805115598u, 1030528531u, 2343408373u,
+        4189446619u, 3447334134u, 1561636739u, 2582821413u, 208312784u, 1543547964u,
+        444697154u, 1631521832u, 114600918u, 2213694269u, 2696275551u, 2203530015u,
+    },
+    {
+        2807473422u, 1972824962u, 2737584337u, 0u, 441368531u, 0u,
+        0u, 551189606u, 3175494158u, 1627566340u, 3566640093u, 657544302u,
+        0u, 3083194345u, 0u, 1190157462u, 362400657u, 2166833116u,
+        1218426985u, 488264772u, 100063127u, 2469062930u, 3851687205u, 876939242u,
+        4143639666u, 10700435u, 127616722u, 3415840992u, 1764996393u, 474472654u,
+        3126502933u, 1848180324u, 1457145472u, 689464585u, 2418602487u, 2620516769u,
+        2742130552u, 2402282682u, 3728455193u, 3417073382u, 3168700709u, 2963346858u,
+        1403959737u, 3267829114u, 1558638263u, 1360928936u, 0u, 1058520645u,
+        1885006208u, 1043294194u, 3014856489u, 298230915u, 3494757851u, 1783078516u,
+        77139891u, 171198232u, 2718670118u, 708863576u, 0u, 915436557u,
+        2144888829u, 305452792u, 2835842909u, 0u, 1153084280u, 777047421u,
+        1906053078u, 0u, 2061957999u, 2765787792u, 851888586u, 935053266u,
+        3051141365u, 0u, 2373900534u, 0u, 2588107679u, 4174216045u,
+        3278910604u, 3580680804u, 2756330159u, 192742574u, 1813854129u, 1782854629u,
+        3615057798u, 3254010604u, 2297285189u, 3843631705u, 2218785827u, 4222563396u,
+        2599877491u, 2852154247u, 3611713981u, 2599057822u, 2867020812u, 0u,
+    },
+};
+
 // The head relaxes as the hit decays. The congas lose their bend more
 // quickly than the toms. A short attack rounds the leading edge.
 inline void tom8(State& s, const u32* p) {
@@ -249,8 +309,7 @@ inline void tom8(State& s, const u32* p) {
         s.snap.set(64);
     } else {
         // Shape the initial strike separately from the low rumble.
-        constexpr u32 seeds[] = {1318686620,182642322,9418471};
-        s.seed = seeds[t];
+        s.phase[2] = t;
         s.bite = noise*(t==0 ? 45 : t==1 ? 28 : 40) >> 6;
         s.mix = t==0 ? 520 : t==1 ? 552 : 1380;
         s.delta[2] = t==0 ? 540 : t==1 ? 960 : 840;
@@ -263,15 +322,43 @@ inline void tom8(State& s, const u32* p) {
                                 268+(41*x-15*d)/64;
         const i32 amount = (s.body*tilt)>>8;
         s.body = amount > 32000 ? 32000 : amount;
-        const i32 bodyTime = decay-(t==2 ? 1 : 0);
+        const i32 heat = d>24 && drive>0 && tune>0 ? (d-24)*drive*tune/31000 : 0;
+        const i32 damping = t==2 && x>0 && d<0 ? (x-d)/44 : 0;
+        const i32 bodyTime = decay-(t==2 ? 1 : 0)-damping
+                           + (t==2 ? heat/2 : t==1 ? -heat/4 : 0);
+        if (t>0) s.body = s.body*(256-heat*5)>>8;
         s.amp.set(bodyTime > 240 ? 240 : bodyTime);
-        const i32 bendTime = glide + (t==0 ? 6 : t==1 ? 3 : 0);
+        const i32 bendTime = glide + (t==0 ? 6 : t==1 ? 3-heat : -heat);
         s.sweep.set(bendTime>240 ? 240 : bendTime);
         s.snap.set(t==0 ? 173 : t==1 ? 167 : 169);
         s.bend = (s.bend>>8)*(t==1 ? 262 : 256);
         s.colour = s.colour*(t==2 ? 294 : t==1 ? 335 : 180)>>8;
-        const i32 detune = (i32(s.delta[0])>>11)*(t==2 ? -8 : t==1 ? 8 : 0);
+        const i32 detune = (i32(s.delta[0])>>11)*(t==2 ? -8-heat : t==1 ? 8-heat*2 : 0);
         s.delta[0]+=detune;
+    }
+    // A hard strike on a loosely tuned head can sustain the initial
+    // tension before the pitch falls. Express the hold in 32-frame blocks.
+    s.repeat = 0;
+    if ((t==2 || t>=4) && tune < -14 && d>40 && force>30000) {
+        const i32 tension = t==4 ? 37 : t==5 ? 53 : 82;
+        const i32 excitation = force>35000 ? 50 : (force-30000)/100;
+        const i32 width = (d-40)*(-tune-14)*excitation/(tension*50);
+        const i32 hold = width>18 ? 18 : width;
+        s.amp.set(decay + hold/5);
+        s.sweep.set(glide + (conga ? hold+hold/6 : hold*3/4));
+        s.bend = (s.bend>>8)*(256-hold*(t==2 ? 3 : 4));
+        s.delta[0] -= (s.delta[0]>>11)*hold*3/4;
+        s.repeat = hold*(t==2 ? 14 : 11);
+        s.wait = hold*(t==5 ? 10 : 7);
+        s.colour = s.colour*(256-hold*3)>>8;
+    }
+    if (t==4 && d>24 && tune>0 && force>24000) {
+        const i32 heat = (force-24000)/500;
+        const i32 damp = (heat<14 ? heat : 14)*(tune>36 ? 36 : tune)/96;
+        const i32 amount = force>48000 ? (force>64000 ? 0 : damp*(64000-force)/16000) : damp;
+        s.amp.set(decay-amount);
+        s.sweep.set(glide+amount*2);
+        s.body = s.body*(256-5*amount)>>8;
     }
     s.phase[0] = 0x40000000u - s.delta[0]*(t==0 || t==3 ? 6 : 4);
     s.tail.level = 0x7fffffff;
@@ -298,12 +385,24 @@ inline void tom8Loop(State& s, i32* out) {
         const i32 level = s.amp.scale(s.body);
         const i32 v = ((drum*level) >> 7) + n;
         out[i] = v - s.tail.scale(v);
-        s.amp.step(); s.sweep.step(); s.snap.step(); s.tail.step();
+        if (!s.wait) s.amp.step();
+        if (!s.repeat) s.sweep.step();
+        s.snap.step(); s.tail.step();
     }
 }
 
 inline void tom8Block(State& s, i32* out) {
-    if (s.extra) tom8Loop<true>(s,out);
+    if (s.wait) --s.wait;
+    if (s.repeat) --s.repeat;
+    if (s.extra) {
+        const u32 pos = s.phase[1];
+        if (pos < 96*256 && !(pos & 255)) {
+            const u32 seed = rattleSeeds[s.phase[2]][pos>>8];
+            if (seed) s.seed = seed;
+        }
+        s.phase[1] = pos+32;
+        tom8Loop<true>(s,out);
+    }
     else tom8Loop<false>(s,out);
 }
 

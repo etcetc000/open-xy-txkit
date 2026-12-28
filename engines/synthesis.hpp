@@ -70,28 +70,60 @@ struct State {
 // Each renderer advances a 32-frame sub-block. Knobs are latched on a hit.
 inline bool idle(const State& s) { return s.wait == 0; }
 
+// A pulse of filtered noise precedes the driven oscillator. The pitch
+// returns exponentially, while the level stays high until the release.
+inline i32 timeCurve(i32 x, i32 a, i32 b, i32 c, i32 d, i32 e, i32 f) {
+    i32 y = a;
+    y = b + (y*x>>6); y = c + (y*x>>6);
+    y = d + (y*x>>6); y = e + (y*x>>6);
+    y = f + (y*x>>6);
+    return y;
+}
 inline void kick9(State& v, const u32* p) {
     v.reset(p[0]);
-    v.delta[0] = v.pitch * 56;
-    v.amp.set(132 + p[1]*3/8);
-    v.snap.set(51);
-    v.sweep.set(85 + p[3]*3/8);
-    const i32 depth = i32(p[5]);
-    v.bend = (i32(v.delta[0]) >> 5) * (36 + depth/2 + (depth*depth >> 7));
-    v.bite = 480 + i32(p[2])*30;
-    v.colour = 12000;
-    v.body = 30100 + i32(p[4])*29;
-    v.phase[0] = 0x09000000;
+    const i32 d = i32(p[1])-64;
+    const i32 release = timeCurve(d,-6,-220,-230,868,2284,2022);
+    const i32 s = i32(p[3])-64;
+    const i32 sweep = timeCurve(s,-171,290,2197,4736,5938,7745);
+    v.amp.level = v.sweep.level = 0x7fffffff;
+    v.amp.rate = 0x7fffffff - 0x7fffffff/release;
+    v.sweep.rate = 0x7fffffff - (0x7fffffff/sweep)*16;
+    v.delta[0] = v.pitch*56 + (v.pitch>>6);
+    const i32 span = timeCurve(s,0,0,-30,2,152,3435);
+    const i32 depth = i32(p[5]) + (p[5]==127);
+    v.bend = (v.pitch>>5)*((span*depth)>>5);
+    v.phase[0] = (v.delta[0]+v.bend)>>1;
+    v.colour = timeCurve(d,0,0,41,-134,-568,1133);
+    v.body = 32750 + v.colour - (127-i32(p[1]))*4;
+    v.delta[1] = p[4]>>4;
+    v.mix = (p[4]&15)<<11;
+    v.bite = 6300*221/(221-i32(p[2]));
+    v.snap.set(37);
+    v.next = 0;
 }
 inline void kick9Block(State& v, i32* out) {
-    if (v.amp.level < 0x1c000000) v.amp.rate -= 37000;
+    const u32 row = v.delta[1]*257;
     for (u32 i=0; i<32; ++i) {
-        const i32 bend = v.sweep.scale(v.bend) + v.snap.scale(i32(v.delta[0])*4);
-        const i32 sine = v.sin(0, u32(bend));
-        const i32 shell = sine * v.body >> 15;
-        const i32 tap = v.snap.scale(frac(v.noise(), v.bite));
-        out[i] = shape(v.smooth(v.amp.scale(shell) + tap, v.colour));
-        v.amp.step(); v.snap.step(); v.sweep.step();
+        const u32 age = v.next++;
+        i32 hit = 0;
+        if (age<608) {
+            if (age==91) v.snap.level=0x7fffffff;
+            const i32 n = v.smooth(v.noise(),12000);
+            const i32 offset = age<91 ? -(age<15 ? i32(age)*1450 : 21750) : 30300;
+            hit = frac(v.snap.scale(offset + (n>>1)),v.bite);
+            v.snap.step();
+        }
+        if (age>=88) {
+            v.phase[0] += v.delta[0] + v.sweep.scale(v.bend);
+            const i32 a = interpolate(kickCurve+row,v.phase[0]);
+            const i32 b = interpolate(kickCurve+row+257,v.phase[0]);
+            const i32 carrier = a + frac(b-a,v.mix);
+            const i32 level = v.amp.scale(v.body)-v.colour;
+            if (level>0) hit += (carrier*level)>>15;
+            v.sweep.step();
+            if (age>=1745) v.amp.step();
+        }
+        out[i]=(hit< -32767 ? -32767 : hit>32767 ? 32767 : hit)*256;
     }
 }
 

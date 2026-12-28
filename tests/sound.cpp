@@ -63,6 +63,18 @@ int main() {
     strike(8, bent, b);
     check(std::memcmp(a.frames, b.frames, 220*sizeof(i32)) == 0, 8, "bend changed strike");
     check(std::memcmp(a.frames+320, b.frames+320, 512*sizeof(i32)) != 0, 8, "no pitch sweep");
+    // A strong strike on a loosely tuned conga head keeps the
+    // attack ringing. A tight head should lose more level by 80 ms.
+    u8 loose[8] = {122, 123, 110, 99, 13};
+    u8 tight[8] = {122, 123, 110, 99, 100};
+    strike(16, loose, a);
+    strike(16, tight, b);
+    i64 looseSum = 0, tightSum = 0;
+    for (unsigned i=3500; i<4800; ++i) {
+        looseSum += a.frames[i] < 0 ? -i64(a.frames[i]) : a.frames[i];
+        tightSum += b.frames[i] < 0 ? -i64(b.frames[i]) : b.frames[i];
+    }
+    check(looseSum > tightSum, 16, "expected slower release at low tuning");
     // The damper must not change the strike. A longer gate lets the
     // resonator ring well past the shortest contact time.
     constexpr u32 clave = 20;
@@ -78,7 +90,7 @@ int main() {
     }
     check(longSum > 10*shortSum, clave, "gate failed to damp the bar");
     // Exercise independent control corners as well as linked sweeps.
-    for (u32 m : {8u,10u,12u,13u,14u,15u,16u,17u,20u,27u,28u,29u,30u}) {
+    for (u32 m : {8u,10u,12u,13u,14u,15u,16u,17u,20u,24u,27u,28u,29u,30u}) {
         for (u32 bits=0; bits < (1u << parameter_count(m)); ++bits) {
             u8 knobs[8] = {};
             for (u32 j=0; j<parameter_count(m); ++j)

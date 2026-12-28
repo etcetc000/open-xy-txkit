@@ -95,42 +95,42 @@
       {
         "name": "PTCH",
         "knob": 1,
-        "default": 61,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DEC",
         "knob": 2,
-        "default": 54,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "ATK",
         "knob": 4,
-        "default": 49,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "TUNE",
         "knob": 5,
-        "default": 60,
+        "default": 64,
         "min": 0,
         "max": 127
       },
       {
         "name": "DRV",
         "knob": 6,
-        "default": 28,
+        "default": 0,
         "min": 0,
         "max": 127
       },
       {
         "name": "DPTH",
         "knob": 7,
-        "default": 77,
+        "default": 64,
         "min": 0,
         "max": 127
       }

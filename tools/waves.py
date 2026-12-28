@@ -15,6 +15,25 @@ def head(x):
     return round(21400*(sin(x)+0.097*sin(2*x)+0.12*sin(3*x)+0.026*sin(4*x)
                         +0.014*sin(5*x)+0.012*sin(7*x)+upper))
 lines += table('i16', 'membrane', [head(tau*i/256) for i in range(257)])
+from math import atan, cos
+def drive(x,t):
+    # Rounded asymmetric saturation, progressively increasing drive.
+    a=sin(x)
+    d=max(t,32)/32
+    z=d*1.51
+    bias=0.19+0.027*d
+    gain=0.416+0.26/d+0.42/(d*d)
+    y=gain*(atan(z*a-bias)+atan(bias)) + (0.044-0.47/d**1.7)*a + (0.05-0.08/d)*a*a+0.012-0.005*d
+    # The clean oscillator has a mild third and a pair of upper
+    # partials. The drive raises the third as the shaper takes over.
+    low=0.60*a+0.066-0.056*cos(2*x)+0.010*sin(3*x)-0.004*cos(4*x)
+    low+=-0.008*sin(5*x)-0.004*sin(7*x)+0.0027*sin(9*x)
+    mid=0.68*a+0.082-0.060*cos(2*x)+0.064*sin(3*x)-0.014*cos(4*x)-0.010*sin(7*x)-0.002*sin(9*x)
+    if t<=16:y=low+(mid-low)*t/16
+    elif t<32:y=mid+(y-mid)*(t-16)/16
+    return round(-min(0.908,max(-0.908,y))*36000)
+lines += table('i16','kickCurve',[drive(tau*i/256,t) for t in range(0,129,16) for i in range(257)])
+
 # One octave either side of center, expressed in phase increments per Hz.
 lines += table('i32', 'tuning', [round((2**32/44100)*2**((i-64)/64)) for i in range(128)])
 # A time knob is logarithmic. Each step multiplies the time by 2^(1/20).
