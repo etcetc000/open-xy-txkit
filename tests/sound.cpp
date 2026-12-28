@@ -41,8 +41,8 @@ int main() {
         u8 knobs[8];
         for (u32 slot = 0; slot < parameter_count(m); ++slot) {
             std::memcpy(knobs, defaults, sizeof knobs);
-            for (u8 value : {0, 16, 32, 48, 64, 80, 96, 112, 127}) {
-                knobs[slot] = value;
+            for (u32 value = 0; value < 128; ++value) {
+                knobs[slot] = u8(value);
                 strike(m, knobs, value == 0 ? a : b);
             }
             check(std::memcmp(&a, &b, sizeof a) != 0, m, parameter_name(m,slot));
@@ -90,7 +90,7 @@ int main() {
     }
     check(longSum > 10*shortSum, clave, "gate failed to damp the bar");
     // Exercise independent control corners as well as linked sweeps.
-    for (u32 m : {8u,10u,12u,13u,14u,15u,16u,17u,20u,24u,27u,28u,29u,30u}) {
+    for (u32 m : {8u,9u,10u,12u,13u,14u,15u,16u,17u,18u,20u,24u,25u,27u,28u,29u,30u}) {
         for (u32 bits=0; bits < (1u << parameter_count(m)); ++bits) {
             u8 knobs[8] = {};
             for (u32 j=0; j<parameter_count(m); ++j)
