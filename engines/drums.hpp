@@ -35,27 +35,29 @@ inline void clapBlock(State& v, i32* out) {
     }
 }
 
-// Free decays of three modes. A short, brighter common strike drives
-// the resonances. Claves have a much shorter upper partial.
+// The stick, shell and rim decay at different rates. The short rim
+// mode gets most of the initial energy. Only the shell persists.
 template<bool nine, bool clave = false>
 inline void wood(State& v, const u32* p) {
     v.reset(p[0]);
-    v.delta[0] = v.pitch * (clave ? 2460 : nine ? 326 : 474);
-    v.delta[1] = v.pitch * (clave ? 3850 : nine ? 1540 : 1740);
-    v.delta[2] = v.pitch * (clave ? 5090 : nine ? 1920 : 2240);
-    v.amp.set((clave ? 76 : nine ? 79 : 51) + p[1]/2);
-    v.snap.set((clave ? 36 : 76) + p[1]/4);
-    v.sweep.set(clave ? 26 + p[2]/2 : 41);
-    v.mix = clave ? 3900 : (nine ? 3300 : 9600) + i32(p[2])*124;
-    v.bite = clave ? 3000 + i32(p[2])*73 : 7700;
+    v.delta[0] = v.pitch * (clave ? 2460 : nine ? 220 : 548);
+    v.delta[1] = v.pitch * (clave ? 3850 : nine ? 1050 : 1795);
+    v.delta[2] = v.pitch * (clave ? 5090 : nine ? 486 : 464);
+    v.amp.set((clave ? 76 : nine ? 80 : 45) + p[1]/2);
+    v.snap.set((clave ? 36 : nine ? 52 : 42) + p[1]/3);
+    v.sweep.set(clave ? 26 + p[2]/2 : (nine ? 63 : 39) + p[1]/4);
+    v.extra = nine ? 23800 : 0;
+    v.mix = clave ? 3900 : (nine ? 21000 : 26400) + i32(p[2])*135;
+    v.bite = clave ? 3000 + i32(p[2])*73 : nine ? 18400 : 11300;
+    v.body = clave ? 26100 : (nine ? 27900 : 17800) - i32(p[2])*69;
+    v.phase[2] = nine ? 0x56000000u : 0x91000000u;
 }
 inline void woodBlock(State& v, i32* out) {
     for (u32 i=0; i<32; ++i) {
-        const i32 core = v.sin(0);
-        const i32 ring = v.sin(1);
-        const i32 body = core + frac(ring-core, v.mix);
-        const i32 tip = frac(v.sin(2), v.bite);
-        out[i] = shape(v.amp.scale(body) + v.snap.scale(tip) + v.sweep.scale(v.noise() >> 3));
+        const i32 shell = v.amp.scale(frac(v.sin(0), v.body));
+        const i32 rim = v.snap.scale(v.sin(1)) * v.mix >> 15;
+        const i32 strike = v.sweep.scale(frac(v.sin(2), v.bite) + (v.noise() >> 4));
+        out[i] = shape(shell - v.snap.scale(frac(shell, v.extra)) + rim + strike);
         v.amp.step(); v.snap.step(); v.sweep.step();
     }
 }
@@ -113,13 +115,26 @@ inline void metal(State& v, const u32* p) {
     v.body = cymbal ? 0 : open ? 2 : 1;
     v.mix = cymbal ? 8200 + i32(p[2])*121 : open ? 23000 : 15100;
 }
+// Count negative oscillator halves in pairs. A pass keeps both phase
+// accumulators and increments in registers for the whole sub-block.
+template<unsigned j>
+inline void squarePair(State& v, i32* out) {
+    u32 a = v.phase[j], b = v.phase[j+1];
+    const u32 da = v.delta[j], db = v.delta[j+1];
+    for (u32 i = 0; i < 32; ++i) {
+        a += da;
+        b += db;
+        out[i] = (j ? out[i] : 0) + i32((a >> 31) + (b >> 31));
+    }
+    v.phase[j] = a;
+    v.phase[j+1] = b;
+}
 inline void metalBlock(State& v, i32* out) {
+    squarePair<0>(v, out);
+    squarePair<2>(v, out);
+    squarePair<4>(v, out);
     for (u32 i=0; i<32; ++i) {
-        i32 raw = 0;
-        for (u32 j=0; j<6; ++j) {
-            v.phase[j] += v.delta[j];
-            raw += i32(v.phase[j]) < 0 ? -7200 : 7200;
-        }
+        const i32 raw = (3 - out[i]) * 14400;
         // One pole removes the square fundamentals. The second difference
         // emphasizes the stick impact while the lower band rings on.
         const i32 bright = v.high(raw, v.colour);

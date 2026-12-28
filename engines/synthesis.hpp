@@ -121,31 +121,39 @@ inline void snareBlock(State& v, i32* out) {
     }
 }
 
+// The TX8 starts with a small downward pitch arc. The TX9 has a
+// separate lower membrane and a much steeper bend during the strike.
 template<bool nine>
 inline void tom(State& v, const u32* p) {
     v.reset(p[0]);
-    constexpr i32 roots[] = {104, 151, 207, 202, 293, 403};
-    constexpr i32 toms[] = {104, 137, 167};
+    constexpr i32 roots[] = {91, 140, 191, 201, 291, 425};
+    constexpr i32 toms[] = {95, 117, 140};
+    constexpr u32 length[] = {159, 146, 138, 159, 137, 139};
     const u32 t = nine ? p[4] : p[5];
     const bool conga = t >= 3;
     v.delta[0] = v.pitch * (nine ? toms[t] : roots[t]);
-    v.delta[1] = (v.delta[0] >> 8) * (nine ? 503 : 347 + p[4]*2);
-    v.amp.set((conga ? 129 : 134) + p[1]/2 - (t%3)* (nine ? 5 : 9));
-    v.snap.set((conga ? 48 : 80) + p[1]/4);
-    v.sweep.set(nine ? 113 : 84);
-    v.tail.set(conga ? 109 : 98);
-    v.bend = (i32(v.delta[0]) >> 8) * (nine ? i32(p[3]) : 12 + i32(p[3])/3);
-    v.colour = nine ? 6100 : 2700 + i32(p[3])*82;
-    v.bite = (conga ? 26 : 72)*i32(p[2]);
-    v.body = conga ? 21500 : nine ? 27000 : 21500;
+    v.delta[1] = (v.delta[0] >> 8) * (nine ? 177 : 440 + p[4]);
+    v.amp.set((nine ? (t == 0 ? 166 : 154) : length[t]) + p[1]/2 - 30);
+    v.snap.set((nine ? 99 : 54) + p[1]/4);
+    v.sweep.set(nine ? 122 : conga ? 136 : 143);
+    v.tail.set(nine ? 193 : 109);
+    const i32 sweep = nine ? i32(p[3])*2 : conga ? 9 + i32(p[3])/3 : 35 + i32(p[3])/2;
+    v.bend = (i32(v.delta[0]) >> 8)*sweep;
+    v.colour = nine ? -13800 : 1350 + i32(p[3])*38;
+    v.bite = (nine ? 99 + i32(t)*27 : conga ? 8 : 16)*i32(p[2]);
+    v.body = nine ? 28400 : t == 4 ? 16300 : 22900;
+    v.mix = nine ? 23600 : 0;
+    v.extra = nine ? 15100 : 3650;
+    v.phase[1] = nine ? 0x14000000u : 0x85000000u;
 }
 inline void tomBlock(State& v, i32* out) {
     for (u32 i=0; i<32; ++i) {
         const u32 rise = v.sweep.scale(v.bend);
-        const i32 over = v.tail.scale(frac(v.sin(1, rise), v.colour));
+        const i32 over = v.tail.scale(frac(v.sin(1, rise >> 3), v.colour));
         const i32 drum = frac(v.sin(0, rise), v.body) + over;
-        const i32 n = v.snap.scale(frac(v.smooth(v.noise(), 14700), v.bite));
-        out[i] = shape(v.amp.scale(drum) + n);
+        const i32 n = v.snap.scale(frac(v.smooth(v.noise(), v.extra), v.bite));
+        const i32 bloom = drum - v.snap.scale(frac(drum, v.mix));
+        out[i] = shape(v.amp.scale(bloom) + n);
         v.amp.step(); v.snap.step(); v.sweep.step(); v.tail.step();
     }
 }
