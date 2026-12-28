@@ -190,38 +190,93 @@ inline void metalBlock(State& v, i32* out) {
         v.amp.step(); v.snap.step();
     }
 }
-// An overdriven rim and a shorter edge mode excite the drum body.
+// Model the rim as a biased, driven pair of resonances. As the high
+// mode dies away the lower one can only cross the threshold briefly.
+// There is a sharp secondary tap on the falling edge of each pulse.
+inline i32 limit64(i32 x) { return x<0 ? 0 : x>64 ? 64 : x; }
 inline void rim8(State& s, const u32* p) {
     s.reset(p[0]);
-    const i32 x = i32(p[0])-64, d = i32(p[1])-64, t = i32(p[2]);
-    s.delta[0] = s.pitch*1791;
-    s.delta[1] = s.pitch*511;
-    s.delta[2] = s.pitch*3240;
-    s.phase[0] = 0x01000000u*u32(154);
-    s.phase[1] = 0x01000000u*u32(-25);
-    s.phase[2] = 0x01000000u*u32(164);
-    const i32 time = (d - 7*x)/64;
-    s.amp.set(51+time);
-    s.snap.set(55+time);
-    s.sweep.set(54+time);
-    s.body = 11336 - t*27;
-    s.bite = 13030 - t*124;
-    s.mix = 10566;
-    s.colour = 13839;
-    s.extra = 26742 - d*42;
-    s.bend = 5166;
+    const i32 x=i32(p[0])-64, y=i32(p[1])-64, t=p[2];
+    const i32 a=limit64(-y), b=limit64(x), c=limit64(-x), j=limit64(y);
+    // Light contact at low pitch, short decay and high tone softens the tap.
+    i32 light=limit64((a+c*46/64+t*26/64-83)*5/2);
+    light=light*limit64(c*119/64)/64;
+    light=light*limit64(t*4/5)/64;
+    light=light*limit64(10*(64-a)+9)/64;
+    light=light*limit64(2*c-13)/64;
+    const i32 rim=1800*64+14*x+5*x*x/64+(b*b*b*b>>16);
+    s.delta[0] = (s.pitch>>6)*rim+((s.pitch&63)*rim>>6);
+    s.delta[1] = s.pitch*450+s.pitch*3*b/64;
+    s.phase[0] = u32(-970670000+x*982600+x*x*7510)-s.delta[0];
+    s.phase[1] = u32(454570000-x*10680700-x*x*60080)-s.delta[1];
+    const i32 pitch=s.pitch;
+    // Work in units of the high mode. Only advance these rising ratios
+    // until the threshold has shut the excitation off completely.
+    s.mix = (199230-2294*x+15*b*b)*(640-light)/640;
+    s.bend = (19923-262*x+(x*x*23>>3)+49*b+147*j+66*a)*(320-light)/320;
+    const i32 mtime=(162*64+6*b+5*a)*(512-light)/512;
+    const i32 biasTime=(82*64+6*x+9*y)*(1024-light*9/4-a*c/64)/1024;
+    s.delta[2] = (pitch*2153+50*mtime)/(100*mtime);
+    s.delta[3] = (pitch*2153+50*biasTime)/(100*biasTime);
+    const i32 drive=(320-2*c-3*b)*(640+a*6)/640;
+    const i32 speed=(106+43*b/64)*(4096-22*c*a/64)/4096;
+    const i32 decay=247+y*200/64-x*78*(64+y)/4096+33*a*a/4096
+                   -12*light/64+10*c*a*a/262144+limit64(3*c-120)*a*t/47000+68*c*j/4096;
+    const i32 rise=(40+x*34/64+x*x*16/4096+x*x*x*4/262144)*(112-light)/112;
+    s.body=drive;
+    s.amp.level=s.snap.level=s.sweep.level=s.tail.level=0x7fffffff;
+    s.amp.rate=0x7fffffff-2147483647/(decay+1);
+    s.snap.rate=0x7fffffff-pitch*22050u/(rise+1);
+    s.sweep.rate=0x7fffffff-pitch*22050u/(speed+1);
+    s.tail.rate=0x7fffffff-pitch*92;
+    const i32 hz=575+(t*(398+t*89/64)>>7);
+    const i32 w=(hz*467+50)/100;
+    const i32 damp=(5900+(x*x*2/5)+(3280+61*c)*a*a/4096)*(640-light*3-c*j/42)/640;
+    s.colour=w-(w*a*(64-light)>>15)+(w*a*limit64(64+x*2)>>15);
+    s.extra=2*damp;
+    s.hp=4260+a*92;
+    const i32 scale=1595800000/tuning[p[1]];
+    const i32 volume=(scale*(1024+3*x+y*y/64-2*y)>>10);
+    const i32 trim=limit64(2*c-24);
+    s.bite=volume*(640-84*a/64-2*light+5*c*j/128-a*b/64+trim*a/31+trim*a*t/6500)/640;
+    const i32 width=(1556+x*x*13/100-6*y)*(640-3*a)/640;
+    s.delta[4]=16777216/width;
+    const i32 edge=(5243-22*x*x/100+23*a)*(640-9*light-2*c+a*c/32)/640;
+    const i32 soft=limit64(c*3)*a/64;
+    const i32 trimEdge=64-soft*(39-c/3)/64;
+    s.delta[5]=edge>0 ? edge*trimEdge/64 : 0;
+    s.next=600*97392/pitch;
 }
 inline void rim8Block(State& s, i32* out) {
-    for (u32 i=0; i<32; ++i) {
-        const i32 carrier = s.sin(0);
-        const i32 rim = s.amp.scale(frac(carrier,s.body) + (carrier < 0 ? -s.colour : s.colour));
-        const i32 shell = s.snap.scale(frac(s.sin(1),s.bite));
-        const i32 strike = s.sweep.scale(frac(s.sin(2),s.mix) + frac(s.noise(),s.bend));
-        const i32 hit = rim + shell + strike;
-        const i32 drive = hit + ((hit*60) >> 4);
-        const i32 clip = drive > 32000 ? 32000 : drive < -32000 ? -32000 : drive;
-        out[i] = s.smooth(clip,s.extra)*175;
-        s.amp.step(); s.snap.step(); s.sweep.step();
+    u32 i=0;
+    for (; i<32 && s.next; ++i,--s.next) {
+        if (s.bend>s.mix+1572864 || s.mix>15000000) { s.next=0; break; }
+        const i32 carrier=s.sin(0)>>3;
+        const i32 mod=(s.sin(1)*(s.mix>>8))>>15;
+        const i32 x=carrier+mod+(s.bend>>8);
+        const i32 k=s.sweep.scale(s.body*256);
+        const i32 raw=x>16000 ? 0 : x< -16000 ? 4096 : 2048-((x*k)>>12);
+        i32 pulse=raw<0 ? 0 : raw>4096 ? 4096 : raw;
+        if (i32(s.phase[0]+0x40000000u)<0 && x> -5120 && x<3072) {
+            const i32 offset=x+1024;
+            const i32 fall=4096-((offset<0 ? -offset : offset)*i32(s.delta[4])>>12);
+            if (fall>0) pulse+=s.tail.scale(fall*i32(s.delta[5])>>12);
+        }
+        s.mix+=frac(s.mix,s.delta[2]);
+        s.bend+=frac(s.bend,s.delta[3]);
+        s.snap.step();
+        const i32 env=s.amp.scale(s.bite-s.snap.scale(s.bite));
+        out[i]=-((pulse*env)>>8);
+        s.amp.step(); s.sweep.step(); s.tail.step();
+    }
+    for (; i<32; ++i) out[i]=0;
+    for (i=0; i<32; ++i) {
+        const i32 band=s.filter.band;
+        s.filter.low+=frac(band,s.colour);
+        const i32 high=out[i]-s.filter.low-frac(band,s.extra);
+        s.filter.band+=frac(high,s.colour);
+        const i32 y=high+frac(band,s.hp);
+        out[i]=y>262143 ? 8388607 : y< -262143 ? -8388607 : y*32;
     }
 }
 
