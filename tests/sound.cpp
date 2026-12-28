@@ -33,7 +33,31 @@ static void strike(u32 m, const u8* knobs, Audio& a) {
     check(peak > 10000000, m, "missing attack");
 }
 
+// Every table cell and all 12 interpolation bits, including the wrap
+// back to the first sample. The reference uses adjacent samples only.
+static bool interpolation() {
+    for (const i32* table : {synth::cycle, synth::membrane, synth::shell9, synth::skin9}) {
+        for (u32 i=0; i<256; ++i) {
+            const i32 a=i16(table[i]), b=i16(table[(i+1)&255]);
+            for (u32 f=0; f<4096; ++f) {
+                const u32 phase=(i<<24)|(f<<12)|4095;
+                const i32 want=a+(((b-a)*i32(f))>>12);
+                if (synth::interpolate(table,phase)!=want) return false;
+                if (table==synth::cycle) {
+                    const i32* pair=synth::quadrature+2*i;
+                    const u32 delta=opxy::q15::multiply_pair(pair[1],i16(f*8));
+                    const u32 xy=opxy::q15::add_pair(pair[0],delta);
+                    if (opxy::q15::low(xy)!=want ||
+                        opxy::q15::high(xy)!=synth::wave(phase+0x40000000u)) return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 int main() {
+    check(interpolation(),9,"wavetable interpolation changed");
     static Audio a, b;
     u32 seed = 20261227;
     for (u32 m = 8; m < kit::models; ++m) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "waves.hpp"
+#include <opxy/q15.hpp>
 
 // Fixed-point percussion building blocks. All arithmetic is per voice.
 // Phase is a wrapping uint32 cycle at 44100 Hz. Audio stays in Q15 until
@@ -10,6 +11,14 @@ inline i32 interpolate(const i16* table, u32 phase) {
     const u32 i = phase >> 24;
     const i32 a = table[i];
     return a + ((table[i+1] - a) * i32((phase >> 12) & 4095) >> 12);
+}
+// The packed tables store the exact first difference, including wrap.
+inline i32 interpolate(const i32* table, u32 phase) {
+    const i32 cell = table[phase >> 24];
+    // A paired multiply reads the slope directly in the upper half.
+    // Three trailing zeros keep the same 12 fractional bits as before.
+    const i16 blend=i16((phase>>9)&32760);
+    return i16(cell)+opxy::q15::high(opxy::q15::multiply_pair(cell,blend));
 }
 inline i32 wave(u32 phase) { return interpolate(cycle,phase); }
 inline i32 frac(i32 x, i32 q15) { return opxy::q31::multiply(x, q15 * 65536); }
@@ -127,6 +136,11 @@ inline void kick9Block(State& v, i32* out) {
     }
 }
 
+inline i32 snareOutput(i32 x) {
+    // The lower bound is symmetric even though Q15 admits -32768.
+    return opxy::q15::saturate(x < -32767 ? -32767 : x)*256;
+}
+
 // The heads pull together around unison. Scale both phase increments by
 // one exponential pitch transient and let the smaller head decay first.
 inline void snare9(State& v, const u32* p) {
@@ -190,7 +204,27 @@ constexpr u32 wires9[] = {
     4008507300u, 3193172601u, 3707663550u, 2674783966u, 2908674916u, 87958969u,
     505675807u, 1798889749u, 682289930u, 765178572u,
 };
-inline void snare9Block(State& v, i32* out) {
+// Each head follows the same sweep. A short loop per head keeps the
+// envelope, phase and wavetable address live throughout the pass.
+template<bool top>
+__attribute__((noinline)) inline void snareHead(State& v, i32* drum, u32 first) {
+    const u32 j=top ? 1 : 0;
+    u32 phase=v.phase[j];
+    const u32 delta=v.delta[j];
+    const i32 rise=v.delta[j+2];
+    Env sweep=v.sweep;
+    const Env tail=v.tail;
+    for (u32 i=first; i<32; ++i) {
+        if (top) drum[i]+=tail.scale(interpolate(skin9,phase));
+        else drum[i]=interpolate(shell9,phase);
+        phase+=delta+sweep.scale(rise);
+        sweep.step();
+    }
+    v.phase[j]=phase;
+    if (top) v.sweep=sweep;
+}
+
+__attribute__((noinline)) inline void snare9Block(State& v, i32* out) {
     const u32 start=v.next;
     v.next+=32;
     const i32 wires=v.snap.scale(v.bite)-v.extra;
@@ -198,15 +232,20 @@ inline void snare9Block(State& v, i32* out) {
     else v.snap.step();
     if (wires>0 && start<sizeof(wires9)/sizeof(wires9[0])*128) {
         if (!(start&127)) v.seed=wires9[start>>7];
-        i32 a=v.filter.band, b=v.filter.low;
+        i32 a=v.filter.band, b=v.filter.low, hp=v.hp;
+        u32 seed=v.seed;
         const i32 gain=start<128 ? wires*(i32(start)+27)/144 : wires;
         for (u32 i=0; i<32; ++i) {
-            const i32 n=v.noise();
+            seed=seed*1664525u+1013904223u;
+            const i32 n=i32(seed)>>16;
             const i32 z=n+frac(a,22446)-frac(b,17858);
             const i32 hit=z+frac(a,9765)-frac(b,1311);
             b=a; a=z;
-            out[i]=frac(v.high(hit,5702),gain);
+            hp+=frac(hit-hp,5702);
+            out[i]=frac(hit-hp,gain);
         }
+        v.hp=hp;
+        v.seed=seed;
         v.filter.band=a;
         v.filter.low=b;
     } else {
@@ -217,32 +256,35 @@ inline void snare9Block(State& v, i32* out) {
         v.amp.step();
         const i32 step=(v.amp.level-level)>>5;
         const u32 first=start==64 ? 24 : 0;
-        i32 attack=v.body;
+        i32 drum[32];
+        snareHead<false>(v,drum,first);
+        snareHead<true>(v,drum,first);
+        u32 seed=v.phase[2];
+        i32 mix=v.mix, colour=v.colour;
+        const i32 depth=v.bend;
         for (u32 i=first; i<32; ++i) {
-            const i32 a=interpolate(shell9,v.phase[0]);
-            const i32 b=interpolate(skin9,v.phase[1]);
-            v.phase[0]+=v.delta[0]+v.sweep.scale(v.delta[2]);
-            v.phase[1]+=v.delta[1]+v.sweep.scale(v.delta[3]);
-            v.sweep.step();
-            v.phase[2]=1664525u*v.phase[2]+1013904223u;
-            v.mix+=frac((i32(v.phase[2])>>16)-v.mix,4325);
-            v.colour+=frac(v.mix-v.colour,4260);
-            const i32 texture=frac(v.colour,v.bend);
-            const i32 drum=a+v.tail.scale(b)+texture;
-            i32 hit=opxy::q31::multiply(level,drum);
-            if (attack<32767) {
-                hit=frac(hit,attack);
-                attack+=1260;
-            }
-            out[i]+=hit;
+            seed=1664525u*seed+1013904223u;
+            mix+=frac((i32(seed)>>16)-mix,4325);
+            colour+=frac(mix-colour,4260);
+            drum[i]+=frac(colour,depth);
+        }
+        v.phase[2]=seed;
+        v.mix=mix; v.colour=colour;
+        u32 i=0;
+        for (; i<first; ++i) out[i]=snareOutput(out[i]);
+        for (; i<32 && v.body<32767; ++i) {
+            const i32 hit=opxy::q31::multiply(level,drum[i]);
+            out[i]=snareOutput(out[i]+frac(hit,v.body));
+            v.body+=1260;
             level+=step;
         }
-        v.body=attack;
+        for (; i<32; ++i) {
+            out[i]=snareOutput(out[i]+opxy::q31::multiply(level,drum[i]));
+            level+=step;
+        }
         v.tail.step();
-    }
-    for (u32 i=0; i<32; ++i) {
-        const i32 x=out[i];
-        out[i]=(x>32767 ? 32767 : x< -32767 ? -32767 : x)*256;
+    } else {
+        for (u32 i=0; i<32; ++i) out[i]=snareOutput(out[i]);
     }
 }
 
@@ -316,18 +358,29 @@ constexpr u32 wires8[] = {
     2360320679u, 4174451092u, 2802110077u, 3001396075u, 3704011216u, 546383286u,
     3221659153u, 4163319765u, 1861431971u, 1113120770u, 3545319633u, 3447064956u,
 };
-inline void snare8Block(State& v, i32* out) {
+__attribute__((noinline)) inline void snare8Block(State& v, i32* out) {
     const u32 start=v.next;
     v.next+=32;
     u32 a=v.phase[0], b=v.phase[1];
+    const u32 da=v.delta[0], db=v.delta[1];
+    Env amp=v.amp, snap=v.snap;
+    const i32 body=v.body, mix=v.mix, bite=v.bite;
     for (u32 i=0; i<32; ++i) {
-        const i32 head=(wave(a)*v.body)>>15;
-        const i32 ring=(wave(b)*v.mix-wave(b+0x40000000u)*v.bite)>>15;
-        out[i]=v.amp.scale(head)+v.snap.scale(ring);
-        a+=v.delta[0]; b+=v.delta[1];
-        v.amp.step(); v.snap.step();
+        out[i]=amp.scale((wave(a)*body)>>15);
+        a+=da;
+        amp.step();
+    }
+    for (u32 i=0; i<32; ++i) {
+        const i32* pair=quadrature+2*(b>>24);
+        const u32 delta=opxy::q15::multiply_pair(pair[1],i16((b>>9)&32760));
+        const u32 xy=opxy::q15::add_pair(pair[0],delta);
+        const i32 ring=(opxy::q15::low(xy)*mix-opxy::q15::high(xy)*bite)>>15;
+        out[i]+=snap.scale(ring);
+        b+=db;
+        snap.step();
     }
     v.phase[0]=a; v.phase[1]=b;
+    v.amp=amp; v.snap=snap;
     if (start<64) {
         const i32 edge=v.extra*45/100;
         const i32 slope=v.extra/50;
@@ -345,20 +398,29 @@ inline void snare8Block(State& v, i32* out) {
         const u32 ramp=v.delta[2];
         const i32 gain=start+16+v.delta[3]<ramp
                       ? v.colour*(start+16+v.delta[3])/ramp : v.colour;
+        i32 noise[32];
+        u32 seed=v.seed;
         for (u32 i=0; i<32; ++i) {
-            const i32 x=v.noise()+prev+frac(prev,15945)-frac(older,19412);
+            seed=seed*1664525u+1013904223u;
+            const i32 x=(i32(seed)>>16)+prev+frac(prev,15945)-frac(older,19412);
             const i32 y=x-frac(prev,17695)-frac(older,13631);
             older=prev; prev=x;
             const i32 wire=y-hp;
             hp+=frac(wire,16890);
-            out[i]+=v.tail.scale(frac(wire,gain));
-            if (start+i>=v.repeat) v.tail.step();
+            noise[i]=frac(wire,gain);
         }
+        v.seed=seed;
+        Env tail=v.tail;
+        u32 i=0;
+        for (; i<32 && start+i<v.repeat; ++i) out[i]=snareOutput(out[i]+tail.scale(noise[i]));
+        for (; i<32; ++i) {
+            out[i]=snareOutput(out[i]+tail.scale(noise[i]));
+            tail.step();
+        }
+        v.tail=tail;
         v.filter.low=older; v.filter.band=prev; v.hp=hp;
-    }
-    for (u32 i=0; i<32; ++i) {
-        const i32 x=out[i];
-        out[i]=(x>32767 ? 32767 : x< -32767 ? -32767 : x)*256;
+    } else {
+        for (u32 i=0; i<32; ++i) out[i]=snareOutput(out[i]);
     }
 }
 } }

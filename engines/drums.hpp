@@ -176,19 +176,32 @@ inline void metalBlock(State& v, i32* out) {
     squarePair<0>(v, out);
     squarePair<2>(v, out);
     squarePair<4>(v, out);
+    i32 strike[32];
+    i32 hp=v.hp, lp=v.lp;
+    const i32 colour=v.colour, mix=v.mix, body=v.body;
+    const i32 removeLow=body ? -1 : 0;
+    Filter filter=v.filter;
     for (u32 i=0; i<32; ++i) {
-        const i32 raw = (3 - out[i]) * 14400;
+        const i32 raw=opxy::q15::product(3-out[i],14400);
         // One pole removes the square fundamentals. The second difference
         // emphasizes the stick impact while the lower band rings on.
-        const i32 bright = v.high(raw, v.colour);
-        const i32 upper = bright - v.smooth(bright, 18700);
-        const i32 mix = bright + frac(upper - bright, v.mix);
-        const i32 ring = v.filter.pass(v.body ? upper : bright, 31387, 6333);
-        const i32 strike = v.snap.scale(upper);
-        const i32 metal = v.amp.scale((mix >> 1) + frac(ring, v.mix) * 3) + strike;
-        out[i] = shape(metal + ((metal * v.body * 3) >> 2));
-        v.amp.step(); v.snap.step();
+        hp+=frac(raw-hp,colour);
+        const i32 bright=raw-hp;
+        lp+=frac(bright-lp,18700);
+        const i32 upper=bright-lp;
+        const i32 ring=filter.pass(bright-(lp & removeLow),31387,6333);
+        out[i]=((bright+frac(-lp,mix))>>1)+frac(ring,mix)*3;
+        strike[i]=upper;
     }
+    v.hp=hp; v.lp=lp;
+    v.filter=filter;
+    Env amp=v.amp, snap=v.snap;
+    for (u32 i=0; i<32; ++i) {
+        const i32 metal=amp.scale(out[i])+snap.scale(strike[i]);
+        out[i]=shape(metal+((metal*body*3)>>2));
+        amp.step(); snap.step();
+    }
+    v.amp=amp; v.snap=snap;
 }
 // Model the rim as a biased, driven pair of resonances. As the high
 // mode dies away the lower one can only cross the threshold briefly.
@@ -498,10 +511,25 @@ inline void tom8(State& s, const u32* p) {
 }
 template<bool tom>
 inline void tom8Loop(State& s, i32* out) {
+    u32 phase=s.phase[0];
+    const u32 delta=s.delta[0];
+    const i32 bend=s.bend, colour=s.colour, body=s.body;
+    Env sweep=s.sweep, amp=s.amp;
+    const bool decay=!s.wait, falling=!s.repeat;
     for (u32 i=0; i<32; ++i) {
-        const i32 a = s.sin(0, s.sweep.scale(s.bend));
-        const i32 third = 3*a - 4*frac(frac(a,a),a);
-        const i32 drum = a + s.sweep.scale(frac(third,s.colour));
+        phase+=delta+sweep.scale(bend);
+        const i32 a=wave(phase);
+        const i32 third=3*a-4*frac(frac(a,a),a);
+        const i32 drum=a+sweep.scale(frac(third,colour));
+        out[i]=(drum*amp.scale(body))>>7;
+        if (decay) amp.step();
+        if (falling) sweep.step();
+    }
+    s.phase[0]=phase;
+    s.sweep=sweep; s.amp=amp;
+    Env snap=s.snap;
+    const i32 bite=s.bite;
+    for (u32 i=0; i<32; ++i) {
         const i32 grains = s.smooth(s.noise(),1250);
         i32 hiss = grains;
         if (tom) {
@@ -513,13 +541,17 @@ inline void tom8Loop(State& s, i32* out) {
                 ++s.next;
             }
         }
-        const i32 n = tom ? (s.snap.scale(hiss*s.bite) >> 7) : s.snap.scale(frac(hiss,s.bite))*256;
-        const i32 level = s.amp.scale(s.body);
-        const i32 v = ((drum*level) >> 7) + n;
-        out[i] = v - s.tail.scale(v);
-        if (!s.wait) s.amp.step();
-        if (!s.repeat) s.sweep.step();
-        s.snap.step(); s.tail.step();
+        out[i]+=tom ? (snap.scale(hiss*bite) >> 7) : snap.scale(frac(hiss,bite))*256;
+        snap.step();
+    }
+    s.snap=snap;
+    Env tail=s.tail;
+    if (tail.level) {
+        for (u32 i=0; i<32; ++i) {
+            out[i]-=tail.scale(out[i]);
+            tail.step();
+        }
+        s.tail=tail;
     }
 }
 
@@ -627,7 +659,23 @@ inline void head9(State& s, const u32* p) {
     s.mix = 0;
     s.extra = h.weight+(d<0 ? d*102 : d*17);
 }
-inline void head9Block(State& s, i32* out) {
+// With constant block pitch, each pass needs just one phase and stride.
+// Keep the oscillator and filter loops separate on register-limited DSPs.
+__attribute__((noinline)) inline void strikeNoise(State& s, i32* tap) {
+    const i32 band=s.phase[4], low=s.phase[5], cutoff=s.colour, noise=s.bite;
+    Filter filter=s.filter;
+    u32 seed=s.seed;
+    for (u32 i=0; i<32; ++i) {
+        seed=seed*1664525u+1013904223u;
+        const i32 n=i32(seed)>>16;
+        const i32 air=filter.pass(n,cutoff,22000);
+        tap[i]+=frac(n,noise)+(air*band>>7)+(filter.low*low>>7);
+    }
+    s.seed=seed;
+    s.filter=filter;
+}
+
+__attribute__((noinline)) inline void head9Block(State& s, i32* out) {
     if (!s.next) {
         for (u32 i=0; i<32; ++i) out[i]=0;
         s.next=1;
@@ -652,30 +700,43 @@ inline void head9Block(State& s, i32* out) {
     const u32 da = s.delta[0]+bend;
     const u32 db = s.delta[1]+(bend>>10)*(s.delta[3]==2 ? 695 : 683);
     const u32 dc = s.delta[2]+(bend>>8)*s.delta[4];
-    // Keep the paired oscillators in registers. The membrane bias falls
-    // to zero with the body, independently of the strike envelope.
-    u32 a=s.phase[0], b=s.phase[1];
+    // Apply the body envelope independently of the strike.
+    u32 a=s.phase[0], b=s.phase[1], c=s.phase[2];
+    const i32 weight=s.extra, bias=h.bias;
     for (u32 i=0; i<32; ++i) {
         a+=da;
+        out[i]=interpolate(membrane,a)-bias;
+    }
+    for (u32 i=0; i<32; ++i) {
         b+=db;
-        out[i] = interpolate(membrane,a)-h.bias+frac(interpolate(membrane,b),s.extra);
+        out[i]=opxy::q31::multiply(out[i]+frac(interpolate(membrane,b),weight),gain);
+        gain+=step;
     }
     s.phase[0]=a;
     s.phase[1]=b;
+    const i32 impact=s.phase[3];
+    i32 tap[32];
     for (u32 i=0; i<32; ++i) {
-        s.phase[2]+=dc;
-        const i32 n = s.noise();
-        const i32 air = s.filter.pass(n,s.colour,22000);
-        const i32 tap = (interpolate(membrane,s.phase[2])*i32(s.phase[3])>>7)+frac(n,s.bite)
-                      + (air*i32(s.phase[4])>>7)+(s.filter.low*i32(s.phase[5])>>7);
-        const i32 voice = opxy::q31::multiply(out[i],gain)+s.snap.scale(tap);
-        if (s.next<97) {
-            const i32 age=i32(s.next++);
-            out[i] = age<48 ? age*i32(s.delta[5]) : shape((voice*(age-48)+4000*(96-age))>>6);
-        } else out[i]=shape(voice);
-        gain+=step;
-        s.snap.step();
+        c+=dc;
+        tap[i]=(interpolate(membrane,c)*impact)>>7;
     }
+    s.phase[2]=c;
+    strikeNoise(s,tap);
+    Env snap=s.snap;
+    if (s.next<97) {
+        for (u32 i=0; i<32; ++i) {
+            out[i]+=snap.scale(tap[i]);
+            snap.step();
+            const i32 age=i32(s.next++);
+            out[i]=age<48 ? age*i32(s.delta[5]) : shape((out[i]*(age-48)+4000*(96-age))>>6);
+        }
+    } else {
+        for (u32 i=0; i<32; ++i) {
+            out[i]=shape(out[i]+snap.scale(tap[i]));
+            snap.step();
+        }
+    }
+    s.snap=snap;
 }
 
 // A short higher mode couples to the shell. The instant of release
