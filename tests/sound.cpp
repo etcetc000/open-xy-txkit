@@ -2,6 +2,7 @@
 #include "../engine.cpp"
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 using namespace txkit;
 
 static u32 failures;
@@ -40,10 +41,10 @@ int main() {
         u8 knobs[8];
         for (u32 slot = 0; slot < parameter_count(m); ++slot) {
             std::memcpy(knobs, defaults, sizeof knobs);
-            knobs[slot] = 0;
-            strike(m, knobs, a);
-            knobs[slot] = 127;
-            strike(m, knobs, b);
+            for (u8 value : {0, 16, 32, 48, 64, 80, 96, 112, 127}) {
+                knobs[slot] = value;
+                strike(m, knobs, value == 0 ? a : b);
+            }
             check(std::memcmp(&a, &b, sizeof a) != 0, m, parameter_name(m,slot));
         }
         for (u32 sweep = 0; sweep < 36; ++sweep) {
